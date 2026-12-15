@@ -1,0 +1,4 @@
+<resources>
+    <item type="drawable" name="account_icon">@drawable/ic_launcher_dr</item>
+    <string name="account_type" translatable="false">org.telegram.messenger</string>
+</resources>

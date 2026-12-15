@@ -1,0 +1,5 @@
+<resources>
+    <item type="drawable" name="account_icon">@drawable/ygram_icon</item>
+    <string name="account_type" translatable="false">com.abhatia1435.ygram</string>
+    <string name="ygram_label" translatable="false">YGram</string>
+</resources>

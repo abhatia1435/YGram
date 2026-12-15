@@ -1,6 +1,7 @@
 import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
 
 apply plugin: 'com.android.library'
+apply from: rootProject.file('gradle/ygram.gradle')
 apply plugin: 'org.telegram.build-plugin'
 apply plugin: 'idea'
 

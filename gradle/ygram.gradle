@@ -1,0 +1,47 @@
+// Only the complete, explicitly supplied beta configuration enables functional builds.
+def local = new Properties()
+def config = rootProject.file('ygram.properties')
+if (config.isFile()) {
+    config.withInputStream { local.load(it) }
+}
+def setting = { key -> providers.environmentVariable(key).orElse(local.getProperty(key, '')).get().trim() }
+def apiId = setting('TELEGRAM_API_ID')
+def apiHash = setting('TELEGRAM_API_HASH')
+def firebase = rootProject.file('TMessagesProj_App/src/debug/google-services.json')
+def functional = apiId || apiHash || firebase.exists()
+if (functional) {
+    if (!(apiId ==~ /[1-9][0-9]{0,9}/) || !apiId.isInteger() || !(apiHash ==~ /[0-9a-fA-F]{32}/) || !firebase.isFile()) {
+        throw new GradleException('Incomplete YGram beta configuration. See docs/BUILD.md.')
+    }
+    def clients
+    try {
+        clients = new groovy.json.JsonSlurper().parse(firebase).client
+    } catch (Exception ignored) {
+        throw new GradleException('Invalid Firebase client JSON. See docs/BUILD.md.')
+    }
+    if (!clients?.any { it.client_info?.android_client_info?.package_name == 'com.abhatia1435.ygram.beta' }) {
+        throw new GradleException('Firebase configuration lacks the YGram beta client.')
+    }
+}
+def selectedAbi = providers.gradleProperty('ygramAbi').orNull
+if (selectedAbi && !(selectedAbi in ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'])) {
+    throw new GradleException('Unsupported ygramAbi. See docs/BUILD.md.')
+}
+
+android {
+    defaultConfig {
+        if (selectedAbi) {
+            ndk { abiFilters selectedAbi }
+        }
+        buildConfigField 'int', 'YGRAM_API_ID', '0'
+        buildConfigField 'String', 'YGRAM_API_HASH', '""'
+    }
+    buildTypes {
+        debug {
+            if (functional) {
+                buildConfigField 'int', 'YGRAM_API_ID', apiId
+                buildConfigField 'String', 'YGRAM_API_HASH', '"' + apiHash + '"'
+            }
+        }
+    }
+}

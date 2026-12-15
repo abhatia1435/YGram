@@ -1,0 +1,4 @@
+<resources>
+    <string name="account_type" translatable="false">com.abhatia1435.ygram.beta</string>
+    <string name="ygram_label" translatable="false">YGram Beta</string>
+</resources>
