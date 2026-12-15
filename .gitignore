@@ -4,6 +4,16 @@ build/
 obj/
 *.iml
 local.properties
+ygram.properties
+**/google-services.json
+*.jks
+*.keystore
+*.p12
+*.apk
+*.aab
+*.log
+**/.cxx/
+**/service-account*.json
 TMessagesProj/.cxx/
 TMessagesProj/jniLibs/
 TMessagesProj/jniRes/
