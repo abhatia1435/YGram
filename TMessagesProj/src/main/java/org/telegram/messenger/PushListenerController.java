@@ -28,7 +28,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 
 @Keep
@@ -113,7 +112,6 @@ public class PushListenerController {
                 }
                 int currentAccount = -1;
                 String loc_key = null;
-                String jsonString = null;
                 try {
                     byte[] bytes = Base64.decode(data, Base64.URL_SAFE);
                     NativeByteBuffer buffer = new NativeByteBuffer(bytes.length);
@@ -130,7 +128,7 @@ public class PushListenerController {
                     if (!Arrays.equals(SharedConfig.pushAuthKeyId, inAuthKeyId)) {
                         onDecryptError();
                         if (BuildVars.LOGS_ENABLED) {
-                            FileLog.d(String.format(Locale.US, tag + " DECRYPT ERROR 2 k1=%s k2=%s, key=%s", Utilities.bytesToHex(SharedConfig.pushAuthKeyId), Utilities.bytesToHex(inAuthKeyId), Utilities.bytesToHex(SharedConfig.pushAuthKey)));
+                            FileLog.d(tag + " DECRYPT ERROR 2");
                         }
                         return;
                     }
@@ -145,7 +143,7 @@ public class PushListenerController {
                     if (!Utilities.arraysEquals(messageKey, 0, messageKeyFull, 8)) {
                         onDecryptError();
                         if (BuildVars.LOGS_ENABLED) {
-                            FileLog.d(String.format(tag + " DECRYPT ERROR 3, key = %s", Utilities.bytesToHex(SharedConfig.pushAuthKey)));
+                            FileLog.d(tag + " DECRYPT ERROR 3");
                         }
                         return;
                     }
@@ -153,8 +151,7 @@ public class PushListenerController {
                     int len = buffer.readInt32(true);
                     byte[] strBytes = new byte[len];
                     buffer.readBytes(strBytes, true);
-                    jsonString = new String(strBytes);
-                    JSONObject json = new JSONObject(jsonString);
+                    JSONObject json = new JSONObject(new String(strBytes));
 
                     if (ApplicationLoader.applicationLoaderInstance != null && ApplicationLoader.applicationLoaderInstance.consumePush(currentAccount, json)) {
                         countDownLatch.countDown();
@@ -1531,9 +1528,8 @@ public class PushListenerController {
                         onDecryptError();
                     }
                     if (BuildVars.LOGS_ENABLED) {
-                        FileLog.e("error in loc_key = " + loc_key + " json " + jsonString);
+                        FileLog.e("Push processing failed: " + e.getClass().getSimpleName());
                     }
-                    FileLog.e(e);
                 }
             });
         });
@@ -1804,7 +1800,7 @@ public class PushListenerController {
             String currentPushString = SharedConfig.pushString;
             if (!TextUtils.isEmpty(currentPushString)) {
                 if (BuildVars.DEBUG_PRIVATE_VERSION && BuildVars.LOGS_ENABLED) {
-                    FileLog.d("FCM regId = " + currentPushString);
+                    FileLog.d("FCM registration present");
                 }
             } else {
                 if (BuildVars.LOGS_ENABLED) {
