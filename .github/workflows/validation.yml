@@ -1,0 +1,40 @@
+name: Android validation
+on:
+  push:
+    branches: [master, chore/phase-0-foundation]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify wrapper and initialize pinned dependencies
+        run: |
+          echo '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+          git submodule update --init --recursive --depth 1 --jobs 4
+          git submodule status --recursive
+          df -h .
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - name: Provision Android packages
+        run: sdkmanager 'platforms;android-36' 'platform-tools' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - name: Compile upstream with its dummy configuration
+        run: ./gradlew --max-workers=3 :TMessagesProj_App:assembleAfatDebug
