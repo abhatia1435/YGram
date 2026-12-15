@@ -1,7 +1,7 @@
 name: Android validation
 on:
   push:
-    branches: [master, chore/phase-0-foundation]
+    branches: [master]
   pull_request:
     branches: [master]
   workflow_dispatch:
@@ -29,6 +29,9 @@ jobs:
       - name: Verify wrapper and initialize pinned dependencies
         run: |
           echo '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+          test ! -e ygram.properties
+          test ! -e TMessagesProj_App/src/debug/google-services.json
+          for script in scripts/*.sh; do bash -n "$script"; done
           # tinyasr models are for rebuilding libtgrust, which Telegram ships precompiled.
           git submodule update --init --recursive --depth 1 --jobs 4 -- . ':(exclude)TMessagesProj/jni/tinyasr'
           git submodule status --recursive
@@ -40,5 +43,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
-      - name: Compile upstream with its dummy configuration
-        run: ./gradlew --max-workers=3 :TMessagesProj_App:assembleAfatDebug
+      - name: Run existing JVM regression tests
+        run: ./gradlew --max-workers=3 -PygramAbi=arm64-v8a :TMessagesProj:testDebugUnitTest
+      - name: Build compilation-only YGram Beta
+        run: bash scripts/build-debug.sh arm64-v8a
+      - name: Verify identity, SDK levels, signing and native libraries
+        run: |
+          bash scripts/verify-apk.sh
+          mkdir -p artifacts
+          cp TMessagesProj_App/build/outputs/apk/afat/debug/app.apk artifacts/YGram-beta-compile-only-arm64.apk
+          cd artifacts
+          echo "revision=$GITHUB_SHA" > build-info.txt
+          echo "mode=compile-only" >> build-info.txt
+          sha256sum *.apk | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: YGram-compile-only-arm64-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
