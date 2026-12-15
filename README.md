@@ -1,46 +1,23 @@
-## Telegram messenger for Android
+# YGram
 
-[Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
-This repo contains the official source code for [Telegram App for Android](https://play.google.com/store/apps/details?id=org.telegram.messenger).
+**Telegram, refined.**
 
-## Creating your Telegram Application
+YGram is an unofficial open-source Android client built on [Telegram for Android](https://github.com/TelegramMessenger/Telegram-Android). It is independent of Telegram and has no affiliation with or endorsement from Telegram.
 
-We welcome all developers to use our API and source code to create applications on our platform.
-There are several things we require from **all developers** for the moment.
+Phase 0 (0.0.1-dev) establishes a separate YGram Beta app and a reproducible engineering workflow. Development artifacts are for compilation checks. There is no public release.
 
-1. [**Obtain your own api_id**](https://core.telegram.org/api/obtaining_api_id) for your application.
-2. Please **do not** use the name Telegram for your app — or make sure your users understand that it is unofficial.
-3. Kindly **do not** use our standard logo (white paper plane in a blue circle) as your app's logo.
-3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
-4. Please remember to publish **your** code too in order to comply with the licences.
+## Development
 
-### API, Protocol documentation
+Start with [Build and local configuration](docs/BUILD.md). Use the regular app target and the repository's Gradle Wrapper. The initial development ID is `com.abhatia1435.ygram.beta`. The production ID is `com.abhatia1435.ygram`.
 
-Telegram API manuals: https://core.telegram.org/api
+- [Architecture](docs/ARCHITECTURE.md) and [YGram integration points](docs/FEATURE_MAP.md)
+- [Testing and manual regression](docs/TESTING.md)
+- [Upstream revision and synchronization](docs/UPSTREAM.md)
+- [Roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md), [security](SECURITY.md) and [agent instructions](AGENTS.md)
 
-MTproto protocol manuals: https://core.telegram.org/mtproto
+## Credits and license
 
-### Compilation Guide
+Maintained by [Aashish Bhatia](https://github.com/abhatia1435). Thanks to Telegram's Android contributors and to Fahad Ali Javed, whose [XGram](https://github.com/fahadalijaved/XGram) inspired this project.
 
-**Note**: In order to support [reproducible builds](https://core.telegram.org/reproducible-builds), this repo contains dummy release.keystore,  google-services.json and filled variables inside BuildVars.java. Before publishing your own APKs please make sure to replace all these files with your own.
-
-You will require Android Studio 2025.1.4, Android NDK 27.2.12479018 and Android SDK 36.
-
-1. Clone the Telegram source code with its submodules:
-   ```bash
-   git clone --recursive --shallow-submodules https://github.com/DrKLO/Telegram.git Telegram
-   ```
-   In case you forgot the `--recursive` flag, change to the `Telegram` directory and run:
-   ```bash
-   git submodule init && git submodule update --init --recursive --depth=1
-   ```
-2. Copy your release.keystore into TMessagesProj/config
-3. Fill out RELEASE_KEY_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_STORE_PASSWORD in gradle.properties to access your  release.keystore
-4.  Go to https://console.firebase.google.com/, create two android apps with application IDs org.telegram.messenger and org.telegram.messenger.beta, turn on firebase messaging and download google-services.json, which should be copied to the same folder as TMessagesProj.
-5. Open the project in the Studio (note that it should be opened, NOT imported).
-6. Fill out values in TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java – there’s a link for each of the variables showing where and which data to obtain.
-7. You are ready to compile Telegram.
-
-### Localization
-
-We moved all translations to https://translations.telegram.org/en/android/. Please use it.
+YGram preserves the [upstream GPL license](LICENSE) and applicable [component notices](docs/THIRD_PARTY.md). See the [original upstream README](https://github.com/TelegramMessenger/Telegram-Android/blob/4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7/README.md) for Telegram's original project guidance and localization resources.
