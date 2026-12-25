@@ -11,6 +11,10 @@ git submodule status --recursive
 
 Two nested test262 checkouts specify update=none. The parent pins Media3 at 393837e1b6f2591d0fa943c176fefeb5952955ad and JLatexMath at 7f5bf74af829081093b01155dbdd85acd2ee7c90. Keep .gitmodules URLs and gitlinks intact. No YGram native patches are required yet.
 
+## Standalone history
+
+The public history starts with the YGram source release. Keep upstream as a read-only reference. Compare each reviewed upstream revision against the pinned baseline and port changes on a branch from origin/master. Keep unrelated histories, local testing branches and private release tooling outside the public graph.
+
 ## Review procedure
 
 1. Keep origin at https://github.com/abhatia1435/YGram and upstream at https://github.com/TelegramMessenger/Telegram-Android. Add the upstream remote once per clone. Fetch upstream and review version commits since the recorded SHA, including native pointers and license changes.
