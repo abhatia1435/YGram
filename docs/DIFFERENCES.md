@@ -17,4 +17,4 @@ This list describes YGram’s changes relative to its pinned upstream revision. 
 | Export | Filtered ZIP with HTML, JSON and eligible media. Date, sender and text controls, background progress and cancellation. |
 | Moderation | Removed Users shortcut and selection, one bot across multiple eligible chats with role review. |
 
-[Changelog by version](../CHANGELOG.md) · [Code map](FEATURE_MAP.md) · [Privacy limits](PRIVACY_REVIEW.md) · [Pending checks](TEST_QUEUE.md)
+[Changelog by version](../CHANGELOG.md) · [Code map](FEATURE_MAP.md) · [Privacy limits](PRIVACY_REVIEW.md) · [Pending checks](TESTING.md)
