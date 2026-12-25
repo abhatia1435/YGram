@@ -175,6 +175,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int starredExperimentRow = -1;
     private int activityExperimentRow = -1;
     private int timedPhotosExperimentRow = -1;
+    private int helpSectionRow = -1, helpHeaderRow = -1, changesRow = -1, disclosureRow = -1, reportRow = -1, diagnosticsRow = -1;
     private int experimentalHeaderRow = -1, previewHoldRow = -1, privateToolsRow = -1;
     private int circleRow = -1, leftRow = -1, tagsRow = -1, savedSwipeRow = -1;
     private int glassRow = -1, barHeaderRow = -1, barInfoRow = -1;
@@ -611,6 +612,13 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         disableGreetingTapRow = rowCount++;
     }
 
+    private int helpTitle(int position) {
+        if (position == changesRow) return R.string.YGramChanges;
+        if (position == disclosureRow) return R.string.YGramDisclosure;
+        if (position == reportRow) return R.string.YGramReport;
+        return R.string.YGramDiagnostics;
+    }
+
     private void addYGramExperimentalRows() {
         experimentalHeaderRow = rowCount++;
         starredExperimentRow = rowCount++;
@@ -745,6 +753,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         starredExperimentRow = -1;
         activityExperimentRow = -1;
         timedPhotosExperimentRow = -1;
+        helpSectionRow = helpHeaderRow = changesRow = disclosureRow = reportRow = diagnosticsRow = -1;
         experimentalHeaderRow = previewHoldRow = privateToolsRow = -1;
         circleRow = leftRow = tagsRow = savedSwipeRow = -1;
         glassRow = barHeaderRow = barInfoRow = -1;
@@ -828,6 +837,12 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 addYGramMessagesRows();
                 otherSectionRow = rowCount++;
                 addYGramExperimentalRows();
+                helpSectionRow = rowCount++;
+                helpHeaderRow = rowCount++;
+                changesRow = rowCount++;
+                disclosureRow = rowCount++;
+                reportRow = rowCount++;
+                diagnosticsRow = rowCount++;
             }
         } else if (currentType == THEME_TYPE_THEMES_BROWSER) {
             selectThemeHeaderRow = rowCount++; // TYPE_HEADER
@@ -1344,6 +1359,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 presentFragment(new WallpapersListActivity(WallpapersListActivity.TYPE_ALL));
             } else if (position == changeUserColor) {
                 presentFragment(new PeerColorActivity(0).setOnApplied(this));
+            } else if (changesRow >= 0 && position >= changesRow && position <= diagnosticsRow) {
+                org.telegram.ui.ygram.ReleaseHelp.show(this, helpTitle(position));
             } else if (position == ygramSettingsRow) {
                 presentFragment(new ThemeActivity(THEME_TYPE_YGRAM));
             } else if (position == maskPhoneRow || position == confirmCallRow) {
@@ -2754,7 +2771,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             switch (holder.getItemViewType()) {
                 case TYPE_TEXT_SETTING: {
                     TextSettingsCell cell = (TextSettingsCell) holder.itemView;
-                    if (position == ygramSettingsRow) {
+                    if (changesRow >= 0 && position >= changesRow && position <= diagnosticsRow) {
+                        cell.setText(mContext.getString(helpTitle(position)), position != diagnosticsRow);
+                    } else if (position == ygramSettingsRow) {
                         cell.setText(mContext.getString(R.string.YGramSettings), false);
                     } else if (position == leftRow) {
                         cell.setTextAndValue(mContext.getString(R.string.YGramLeft),
@@ -2880,6 +2899,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         headerCell.setText(getString("SelectTheme", R.string.SelectTheme));
                     } else if (position == appIconHeaderRow) {
                         headerCell.setText(getString(R.string.AppIcon));
+                    } else if (position == helpHeaderRow) {
+                        headerCell.setText(getString(R.string.Support));
                     } else if (position == experimentalHeaderRow) {
                         headerCell.setText(headerCell.getContext().getString(R.string.YGramExperimental));
                     } else if (position == otherHeaderRow) {
@@ -3100,7 +3121,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             } else if (position == themeInfoRow || position == nightTypeInfoRow || position == scheduleFromToInfoRow ||
                     position == settings2Row || position == newThemeInfoRow || position == chatListInfoRow || position == bubbleRadiusInfoRow ||
                     position == saveToGallerySectionRow || position == appIconShadowRow || position == lastShadowRow || position == stickersSectionRow ||
-                    position == mediaSoundSectionRow || position == otherSectionRow) {
+                    position == mediaSoundSectionRow || position == otherSectionRow || position == helpSectionRow) {
                 return TYPE_SHADOW;
             } else if (position == nightDisabledRow || position == nightScheduledRow || position == nightAutomaticRow || position == nightSystemDefaultRow) {
                 return TYPE_THEME_TYPE;
@@ -3108,7 +3129,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     position == settingsRow || position == themeHeaderRow || position == textSizeHeaderRow ||
                     position == privacyHeaderRow || position == barHeaderRow || position == chatListHeaderRow || position == bubbleRadiusHeaderRow || position == swipeGestureHeaderRow ||
                     position == selectThemeHeaderRow || position == appIconHeaderRow || position == mediaSoundHeaderRow ||
-                    position == experimentalHeaderRow || position == otherHeaderRow) {
+                    position == experimentalHeaderRow || position == otherHeaderRow || position == helpHeaderRow) {
                 return TYPE_HEADER;
             } else if (position == automaticBrightnessRow) {
                 return TYPE_BRIGHTNESS;
@@ -3134,7 +3155,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             } else if (position == backgroundRow || position == editThemeRow || position == createNewThemeRow ||
                         position == liteModeRow || position == stickersRow || position == speechRow) {
                 return TYPE_TEXT_PREFERENCE;
-            } else if (position == ygramSettingsRow || position == leftRow) {
+            } else if (position == ygramSettingsRow || position == leftRow || (changesRow >= 0 && position >= changesRow && position <= diagnosticsRow)) {
                 return TYPE_TEXT_SETTING;
             } else if (position == swipeGestureRow) {
                 return TYPE_SWIPE_GESTURE;

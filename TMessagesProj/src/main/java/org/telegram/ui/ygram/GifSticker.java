@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** One-shot conversion from the GIF keyboard. The chat composer owns sending. */
 public final class GifSticker implements NotificationCenter.NotificationCenterDelegate {
     public interface Send { void send(TLRPC.Document doc); }
+    private final BatchGuard guard;
     private final ChatActivity chat;
     private final Activity a;
     private final int account;
@@ -34,13 +35,14 @@ public final class GifSticker implements NotificationCenter.NotificationCenterDe
         dialog = chat.getDialogId();
         this.send = send;
         account = chat.getCurrentAccount();
+        guard = new BatchGuard(account);
         user = chat.getUserConfig().getClientUserId();
         a = chat.getParentActivity();
     }
 
     public static void start(ChatActivity chat, TLRPC.Document gif, Send send) {
         GifSticker job = new GifSticker(chat,gif,send);
-        if (!job.valid() || !chat.beginStickerOperation(job.cancel)) return;
+        if (!job.valid() || !job.guard.ready() || !chat.beginStickerOperation(job.cancel)) return;
         job.encode();
     }
 
@@ -112,6 +114,7 @@ public final class GifSticker implements NotificationCenter.NotificationCenterDe
         attr.stickerset = new TLRPC.TL_inputStickerSetEmpty();
         req.media.attributes.add(attr);
         request = chat.getConnectionsManager().sendRequest(req,(res,error) -> AndroidUtilities.runOnUIThread(() -> {
+            guard.error(error);
             if (valid() && res instanceof TLRPC.TL_messageMediaDocument) deliver(((TLRPC.TL_messageMediaDocument)res).document);
             else finish(true);
         }));

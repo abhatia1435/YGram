@@ -27,7 +27,7 @@ Alpha 11 references the [XGram Activity implementation](https://github.com/fahad
 | Direct call confirmation | VoIPHelper, AlertsCreator, permission callbacks in ChatActivity, ProfileActivity and CallLogActivity | One confirmation before a new outgoing call. Check permission denial and account changes. |
 | Chat behavior | ChatMessageCell.timeString, LocaleController, ChatActivity, MediaController | Check time widths, forum navigation, greeting sticker taps and mixed voice queues. |
 | Flat appearance | ThemeActivity, YGramOption, LiteMode, AlertDialog, ItemOptions and PhotoViewer | Prefer native static sources. Preserve stored power preferences, accessibility and media redactions. |
-| Cold launch | TMessagesProj_App/build.gradle, utils/localization/Localization.Builder | Verify uncompressed beta DEX, optional benchmark flags and last-value-wins behavior for duplicate hashes. Repeat [measurements](STARTUP.md). |
+| Cold launch | TMessagesProj_App/build.gradle, utils/localization/Localization.Builder | Verify uncompressed beta DEX, optional benchmark flags and last-value-wins behavior for duplicate hashes. |
 | Account startup | ApplicationLoader, LaunchActivity, StartupTiming | Warm contacts and downloads for the selected login and activated accounts. Keep authentication and push initialization intact. |
 | Starred Messages | ChatActivity, DialogsActivity, Stars, StarRef, StarredMessagesActivity, UserConfig | Account-local references, live paged Telegram previews, logout clearing, cancellation and independent Saved Messages. |
 | Profile swipe | MainTabsActivity, GlassTabView, ProfileAccountSwipe, AccountSwitch | Route swipes in the dedicated Profile tab. Test first launch and dismissal of the long-press menu. Never forward an old account fragment or dialog to the new account. Compare with the alpha.5 Chats handling. |
@@ -69,3 +69,9 @@ See the [WhatsApp Android sticker contract](https://github.com/WhatsApp/stickers
 Keep the upstream protocol version fields separate from the YGram display version. Official-only passkeys and Firebase phone number verification are disabled per upstream's fork guidance. Standard Telegram login and FCM require owner testing. Standalone, Huawei and HockeyApp distributions remain outside the supported YGram target.
 
 YGram preferences belong in existing Telegram screens. Alpha.5 stores device switches in mainconfig. These switches never change server-side privacy rules.
+
+## Alpha 1 safety backport
+
+`SafetyPolicy` holds workload limits and server wait parsing. `BatchGuard` scopes moderation and export operations to the active account and stores wait deadlines. Recheck single-chat exports, cancelled bot grants, unbans, GIF sends, pack eligibility, cached Activity dismissal, Starred lookups and timed photo failure handling. Run [change gates](TESTING.md) and [release checks](TESTING.md).
+
+Release help uses existing ThemeActivity rows, ProfileActivity search and ReleaseHelp dialogs. Run H3 for opt-in diagnostics and the reporting link. No account or clipboard reads.

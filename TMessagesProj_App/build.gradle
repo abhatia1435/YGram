@@ -81,7 +81,8 @@ android {
             debuggable false
             jniDebuggable false
             minifyEnabled true
-            shrinkResources true
+            // Telegram looks up stable string IDs at runtime. The shrinker dropped Page1Message on clean launch.
+            shrinkResources false
             multiDexEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
             ndk.debugSymbolLevel = 'FULL'
@@ -141,7 +142,7 @@ android {
     defaultConfig {
         minSdk 23
         targetSdk 36
-        versionName "0.1.0-alpha.12.3"
+        versionName "0.1.0"
         ndkVersion "27.2.12479018"
 
         multiDexEnabled true

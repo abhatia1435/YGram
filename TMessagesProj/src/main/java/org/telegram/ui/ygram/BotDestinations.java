@@ -32,7 +32,8 @@ public final class BotDestinations extends UniversalFragment implements Notifica
     private final LinkedHashSet<Long> selected = new LinkedHashSet<>();
     private final ArrayList<Long> rows = new ArrayList<>();
     private final ArrayList<Target> queue = new ArrayList<>();
-    private boolean admin = true, full = true, running, active, stopping;
+    private BatchGuard guard;
+    private boolean admin = true, full = false, running, active, stopping;
     private int updated, skipped, failed;
     private String query = "", result = "";
 
@@ -181,8 +182,22 @@ public final class BotDestinations extends UniversalFragment implements Notifica
             return;
         }
         if (item.id == -1) { review(); return; }
-        if (item.id == -2) { admin = !admin; selected.clear(); }
-        else if (item.id == -3) full = !full;
+        if (item.id == -2) { admin = !admin; full = false; selected.clear(); }
+        else if (item.id == -3) {
+            if (full) full = false;
+            else {
+                showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                        .setBlurredBackground(false).setDimAlpha(0.18f)
+                        .setTitle(text(R.string.YGramBotGrant)).setMessage(text(R.string.YGramFullWarning))
+                        .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                        .setPositiveButton(text(R.string.YGramGrantAll), (d, which) -> {
+                            if (!valid() || !active || running || !admin) return;
+                            full = true;
+                            update();
+                        }).create());
+                return;
+            }
+        }
         else if (item.id == -4) {
             for (int folder = 0; folder <= 1; folder++) {
                 if (!getMessagesController().isServerDialogsEndReached(folder))
@@ -265,6 +280,8 @@ public final class BotDestinations extends UniversalFragment implements Notifica
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
                 .setPositiveButton(LocaleController.getString(R.string.Add), (d, which) -> {
                     if (!valid() || !active || running) return;
+                    guard = new BatchGuard(currentAccount);
+                    if (!guard.begin(plan.size())) return;
                     queue.clear();
                     queue.addAll(plan);
                     stopping = false;
@@ -279,12 +296,13 @@ public final class BotDestinations extends UniversalFragment implements Notifica
         return text(R.string.YGramBotResult, updated, skipped, failed, queue.size() - updated - skipped - failed);
     }
     private void finishBatch() {
+        if (guard != null) guard.end();
         running = false;
         result = summary() + (failed == 0 ? "" : "\n" + text(R.string.YGramBotReason));
         update();
     }
     private boolean ready(Target t) {
-        if (!running || !active || stopping || !valid()) return false;
+        if (!running || !active || stopping || !valid() || !guard.ready()) return false;
         Target now = target(getMessagesController().getChat(t.id));
         return now != null && now.title.equals(t.title) && now.preview.equals(t.preview);
     }
@@ -312,6 +330,7 @@ public final class BotDestinations extends UniversalFragment implements Notifica
         request.channel = MessagesController.getInputChannel(chat);
         request.participant = getMessagesController().getInputPeer(botId);
         getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            if (guard.error(error)) { fail(); return; }
             if (stopping || !active) { finishBatch(); return; }
             if (response instanceof TLRPC.TL_channels_channelParticipant) {
                 TLRPC.ChannelParticipant p = ((TLRPC.TL_channels_channelParticipant) response).participant;
@@ -334,10 +353,10 @@ public final class BotDestinations extends UniversalFragment implements Notifica
         if (admin) {
             getMessagesController().setUserAdminRole(t.id, bot, t.rights, null,
                     ChatObject.isChannelAndNotMegaGroup(getMessagesController().getChat(t.id)), this,
-                    true, true, null, () -> complete(t, false), error -> { fail(); return false; });
+                    true, true, null, () -> complete(t, false), error -> { guard.error(error); fail(); return false; });
         } else {
             getMessagesController().addUserToChat(t.id, bot, 0, null, this, true,
-                    () -> complete(t, false), error -> { fail(); return false; }, invited -> {
+                    () -> complete(t, false), error -> { guard.error(error); fail(); return false; }, invited -> {
                         if (invited != null && !invited.missing_invitees.isEmpty()) fail();
                     });
         }

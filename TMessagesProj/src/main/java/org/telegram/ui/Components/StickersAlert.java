@@ -1332,6 +1332,13 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
 
     private void onSubItemClick(int id) {
         if (id == 81 && stickerSet != null && stickerSet.set != null) {
+            if (parentFragment instanceof ChatActivity) {
+                ChatActivity chat = (ChatActivity) parentFragment;
+                if (chat.getCurrentEncryptedChat() != null || chat.isPeerNoForwards()) {
+                    android.widget.Toast.makeText(chat.getParentActivity(), R.string.YGramUnavailablePack, android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+            }
             org.telegram.ui.ygram.wa.PackExport.choose(parentActivity != null ? parentActivity :
                     parentFragment == null ? null : parentFragment.getParentActivity(), currentAccount, stickerSet);
             return;

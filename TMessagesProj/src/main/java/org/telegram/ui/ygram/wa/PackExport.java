@@ -40,8 +40,28 @@ public final class PackExport {
         this.target = target;
     }
 
+    private static boolean shareable(int account, TLRPC.Document document) {
+        return document != null && MessageObject.isStickerHasSet(document) && !MessageObject.isMaskDocument(document)
+                && (!MessageObject.isPremiumSticker(document) || UserConfig.getInstance(account).isPremium())
+                && ("image/webp".equals(document.mime_type) && MessageObject.isStickerDocument(document)
+                    || MessageObject.isVideoStickerDocument(document)
+                    || "application/x-tgsticker".equals(document.mime_type) && MessageObject.isAnimatedStickerDocument(document, true));
+    }
+
+    private static boolean eligible(int slot, TLRPC.TL_messages_stickerSet set) {
+        if (slot != UserConfig.selectedAccount || set == null || set.set == null || set.set.emojis || set.set.masks) return false;
+        for (TLRPC.Document doc : set.documents) {
+            if (!shareable(slot, doc)) return false;
+        }
+        return true;
+    }
+
     public static void choose(Activity a, int slot, TLRPC.TL_messages_stickerSet set) {
         if (a == null || a.isFinishing()) return;
+        if (!eligible(slot, set)) {
+            Toast.makeText(a, R.string.YGramUnavailablePack, Toast.LENGTH_LONG).show();
+            return;
+        }
         if (!StickerParts.supported(set.documents.size())) {
             Toast.makeText(a, R.string.YGramWALimit, Toast.LENGTH_LONG).show();
             return;
@@ -128,7 +148,7 @@ public final class PackExport {
     }
 
     private void check() throws InterruptedException {
-        if (!active()) throw new InterruptedException();
+        if (!active() || !eligible(account, set)) throw new InterruptedException();
     }
 
     private File obtain(TLRPC.Document doc) throws Exception {
@@ -326,6 +346,10 @@ public final class PackExport {
     }
 
     private void open(Pack pack) {
+        if (!active() || !eligible(account, set)) {
+            Toast.makeText(activity, R.string.YGramUnavailablePack, Toast.LENGTH_LONG).show();
+            return;
+        }
         if (!active()) return;
         try {
             org.telegram.ui.LaunchActivity host = (org.telegram.ui.LaunchActivity) activity;

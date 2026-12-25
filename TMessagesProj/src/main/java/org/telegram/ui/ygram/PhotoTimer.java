@@ -23,6 +23,10 @@ public final class PhotoTimer {
         String key = key(item);
         SharedPreferences prefs = chat.getUserConfig().getToolPreferences();
         if (pending(item)) {
+            if (inFlight.contains(key)) {
+                Toast.makeText(ApplicationLoader.applicationContext, R.string.YGramAlreadyDeleting, Toast.LENGTH_SHORT).show();
+                return;
+            }
             prefs.edit().remove(key).apply();
             Runnable old = jobs.remove(key);
             if (old != null) AndroidUtilities.cancelRunOnUIThread(old);
@@ -80,6 +84,12 @@ public final class PhotoTimer {
 
     public static void restore(int account) {
         UserConfig config = UserConfig.getInstance(account);
+        String failure = "timed_failure_" + config.getClientUserId();
+        if (UserConfig.selectedAccount == account && config.getToolPreferences().getBoolean(failure, false)) {
+            config.getToolPreferences().edit().remove(failure).apply();
+            AndroidUtilities.runOnUIThread(() -> Toast.makeText(ApplicationLoader.applicationContext,
+                    R.string.YGramTimerFailed, Toast.LENGTH_LONG).show());
+        }
         for (Map.Entry<String,?> entry : config.getToolPreferences().getAll().entrySet()) {
             if (entry.getKey().startsWith("photo:" + config.getClientUserId() + ":") && entry.getValue() instanceof Long)
                 schedule(account,entry.getKey(),(long)entry.getValue());
@@ -99,10 +109,11 @@ public final class PhotoTimer {
             UserConfig config = UserConfig.getInstance(slot);
             if (!config.isClientActivated() || !key.startsWith("photo:" + config.getClientUserId() + ":")
                     || config.getToolPreferences().getLong(key, 0) != time) return false;
+            if (inFlight.contains(key)) return false;
             Runnable old = jobs.remove(key);
             if (old != null) AndroidUtilities.cancelRunOnUIThread(old);
             schedule(slot, key, time, false);
-            // Allow the storage lookup and Telegram's durable delete request to be queued.
+            // Allow the storage lookup and server acknowledgement to complete.
             AndroidUtilities.runOnUIThread(() -> jobFinished(params,
                     config.getToolPreferences().getLong(key, 0) == time), 10000);
             return true;
@@ -117,8 +128,10 @@ public final class PhotoTimer {
         schedule(slot, key, time, true);
     }
 
+    private static final java.util.HashSet<String> inFlight = new java.util.HashSet<>();
+
     private static void schedule(int slot, String key, long time, boolean backup) {
-        if (jobs.containsKey(key)) return;
+        if (jobs.containsKey(key) || inFlight.contains(key)) return;
         String[] parts = key.split(":");
         if (parts.length != 4) return;
         long user = Long.parseLong(parts[1]), dialog = Long.parseLong(parts[2]);
@@ -135,14 +148,21 @@ public final class PhotoTimer {
                         return;
                     }
                     jobs.remove(key);
-                    prefs.edit().remove(key).apply();
+                    if (!inFlight.add(key)) return;
                     MessagesController controller = MessagesController.getInstance(slot);
                     if (controller.getChat(-dialog) == null && cached != null) controller.putChat(cached,true);
-                    if (controller.getChat(-dialog) == null) {
-                        Toast.makeText(ApplicationLoader.applicationContext,R.string.YGramTimerFailed,Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    controller.deleteMessages(new ArrayList<>(Collections.singletonList(id)),null,null,dialog,0,true,ChatActivity.MODE_DEFAULT);
+                    controller.requestTimedPhotoDeletion(dialog, id, user, ok -> {
+                        inFlight.remove(key);
+                        if (config.getClientUserId() != user || prefs.getLong(key, 0) != time) return;
+                        prefs.edit().remove(key).apply();
+                        if (!ok) {
+                            if (UserConfig.selectedAccount == slot && !ApplicationLoader.mainInterfacePaused) {
+                                Toast.makeText(ApplicationLoader.applicationContext, R.string.YGramTimerFailed, Toast.LENGTH_LONG).show();
+                            } else {
+                                prefs.edit().putBoolean("timed_failure_" + user, true).apply();
+                            }
+                        }
+                    });
                 });
             });
         };

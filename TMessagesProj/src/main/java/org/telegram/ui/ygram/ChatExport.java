@@ -27,6 +27,7 @@ import org.telegram.messenger.ygram.YGramOption;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.messenger.ygram.SafetyPolicy;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCheckCell;
@@ -58,6 +59,17 @@ public final class ChatExport {
     private static final int[] LIMITS = {8, 32, 100, 500};
     private final WeakReference<ChatActivity> screen;
     private final int account;
+    private final BatchGuard guard;
+    private long mediaBytes;
+    private int historyPages;
+    private boolean budgetExceeded;
+
+    private void checkBudget(long bytes) throws IOException {
+        if (historyPages > SafetyPolicy.HISTORY_PAGES || !SafetyPolicy.canAddMedia(mediaBytes, bytes)) {
+            budgetExceeded = true;
+            throw new IOException();
+        }
+    }
     private final long owner, dialog;
     private final String title, type;
     private final long id;
@@ -73,6 +85,7 @@ public final class ChatExport {
 
     private String summary() {
         String text = app.getString(R.string.YGramProgress, written, attachments, skipped);
+        if (budgetExceeded) text += "\n" + app.getString(R.string.YGramBudget);
         if (skipped > 0) text += "\n" + app.getString(R.string.YGramSkipReasons, excluded, unsupported, tooLarge, unavailable);
         return text;
     }
@@ -104,6 +117,7 @@ public final class ChatExport {
     public ChatExport(ChatActivity chat, int topicId) {
         screen = new WeakReference<>(chat);
         account = chat.getCurrentAccount();
+        guard = new BatchGuard(account);
         owner = chat.getUserConfig().getClientUserId();
         dialog = chat.getDialogId();
         controller = chat.getMessagesController();
@@ -200,7 +214,7 @@ public final class ChatExport {
         hint.setTextColor(Theme.getColor(Theme.key_dialogTextGray, chat.getResourceProvider()));
         hint.setPadding(pad, pad / 2, pad, 0);
         hint.setText(app.getString(R.string.YGramExportHint));
-        advanced.addView(hint, LayoutHelper.createLinear(-1, -2));
+        list.addView(hint, LayoutHelper.createLinear(-1, -2));
         TextView size = new TextView(context);
         size.setTextColor(Theme.getColor(Theme.key_dialogTextGray, chat.getResourceProvider()));
         size.setPadding(pad, pad / 2, pad, 0);
@@ -259,6 +273,11 @@ public final class ChatExport {
             BulletinFactory.of(chat).createErrorBulletin(app.getString(R.string.YGramUnavailable)).show();
             return;
         }
+        if (!guard.begin(1)) {
+            active.compareAndSet(this, null);
+            org.telegram.messenger.Utilities.globalQueue.postRunnable(this::deletePartial);
+            return;
+        }
         status = app.getString(R.string.YGramPreparing);
         Intent startService = new Intent(app, ExportService.class).putExtra("token", token);
         try {
@@ -276,6 +295,7 @@ public final class ChatExport {
     }
 
     void failedStart() {
+        guard.end();
         active.compareAndSet(this, null);
         finished = true;
         org.telegram.messenger.Utilities.globalQueue.postRunnable(this::deletePartial);
@@ -382,8 +402,10 @@ public final class ChatExport {
             new File(dir, "result.json").delete();
             dir.delete();
             if (!success) deletePartial();
+            if (budgetExceeded) status += "\n" + app.getString(R.string.YGramBudget);
             boolean complete = success;
             AndroidUtilities.runOnUIThread(() -> {
+                guard.end();
                 active.compareAndSet(this, null);
                 if (service != null) service.complete(this, complete, cancelled);
                 service = null;
@@ -400,6 +422,9 @@ public final class ChatExport {
     }
 
     private TLRPC.messages_Messages history(int offset) throws Exception {
+        historyPages++;
+        checkBudget(0);
+        if (!guard.ready()) throw new InterruptedIOException();
         int before = offset == 0 && end > 0 && end < Integer.MAX_VALUE ? (int) end : 0;
         TLObject request;
         if (onlyTopic) {
@@ -423,6 +448,7 @@ public final class ChatExport {
         ConnectionsManager network = ConnectionsManager.getInstance(account);
         network.resumeNetworkMaybe();
         int token = network.sendRequest(request, (response, error) -> {
+            guard.error(error);
             if (error == null && response instanceof TLRPC.messages_Messages) {
                 page.set((TLRPC.messages_Messages) response);
             }
@@ -441,6 +467,7 @@ public final class ChatExport {
         while (true) {
             check();
             TLRPC.messages_Messages page = history(offset);
+            for (TLRPC.Chat c : page.chats) if (-c.id == dialog && c.noforwards) throw new IOException();
             if (page.messages.isEmpty()) return;
             HashMap<Long, String> names = new HashMap<>();
             HashMap<Long, String> usernames = new HashMap<>();
@@ -536,9 +563,14 @@ public final class ChatExport {
         long bytes = doc != null ? doc.size : size == null ? 0 : size.size;
         if ((doc != null || size != null) && bytes <= maximum) {
             File file = local(m, size);
-            if (file == null && fetch && bytes > 0) file = download(m, doc, size);
+            if (file == null && fetch && bytes > 0) {
+                checkBudget(bytes);
+                file = download(m, doc, size);
+            }
             if (file != null && file.length() <= maximum) {
                 check();
+                checkBudget(file.length());
+                mediaBytes += file.length();
                 String path = writer.media(m.id, file, extension);
                 attachments++;
                 return path;

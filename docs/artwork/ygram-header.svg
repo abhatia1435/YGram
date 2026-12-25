@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 410" width="1280" height="410" role="img" aria-labelledby="name desc">
+  <title id="name">YGram for Android</title>
+  <desc id="desc">The layered YGram logo and an illustration of a chat list with folder tags and Saved Messages.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2=".55"><stop stop-color="#edf9ff"/><stop offset=".46" stop-color="#dfedff"/><stop offset="1" stop-color="#91c9ff"/></linearGradient>
+    <linearGradient id="icon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#41cdf6"/><stop offset=".5" stop-color="#168fed"/><stop offset="1" stop-color="#2657cf"/></linearGradient>
+    <linearGradient id="river" x1=".04" y1="1" x2=".94" y2=".15"><stop stop-color="#3360d7"/><stop offset="1" stop-color="#21bcf9"/></linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#39d6b1"/><stop offset="1" stop-color="#059b9e"/></linearGradient>
+    <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#cf9eff"/><stop offset="1" stop-color="#8264ed"/></linearGradient>
+    <clipPath id="bounds"><rect width="1280" height="410" rx="32"/></clipPath>
+  </defs>
+  <g clip-path="url(#bounds)" font-family="Arial, Helvetica, sans-serif">
+    <path fill="url(#sky)" d="M0 0H1280V410H0Z"/>
+    <circle cx="1098" cy="243" r="411" fill="#fff" opacity=".25"/>
+    <path fill="url(#river)" d="M424 430C778 399 791 155 1026 118S1264 32 1314 -32V430Z"/>
+    <path fill="#143aaf" opacity=".35" d="M671 425C939 384 943 293 1116 262Q1243 244 1300 171V426Z"/>
+    <path fill="none" stroke="white" stroke-width="2" opacity=".65" d="M486 417C767 387 802 128 1034 99Q1217 76 1278 -13"/>
+    <!-- The same five strokes as drawable/ygram_layered.xml. -->
+    <g transform="translate(76 95) scale(1.68)" stroke-linecap="round" stroke-width="12.5" fill="none">
+      <circle cx="36" cy="36" r="36" fill="url(#icon)"/>
+      <path d="M36 39.5V52" stroke="#b2dcff"/>
+      <path d="M36 39.5L48.6 23.5" stroke="#8cd2ff"/>
+      <path d="M36 39.5L39 35.7" stroke="#00446a" opacity=".14"/>
+      <path d="M23.4 24.35L36 40.35" stroke="#044473" opacity=".21"/>
+      <path d="M23.4 23.5L36 39.5" stroke="white"/>
+    </g>
+    <text x="220" y="192" font-size="104" letter-spacing="-5" font-weight="700" fill="#0a254b">YGram</text>
+    <text x="79" y="277" font-size="34" font-weight="600" fill="#173e6c">Your chats, your way.</text>
+    <text x="80" y="322" font-size="25" fill="#395d83">An independent Telegram client for Android</text>
+    <g transform="translate(793 34) rotate(6 189 300)">
+      <rect x="-12" y="10" width="398" height="620" rx="61" fill="#0b459a" opacity=".14"/>
+      <rect width="390" height="620" rx="58" fill="#122e50" stroke="#4d6e90" stroke-width="4"/>
+      <rect x="9" y="9" width="372" height="600" rx="50" fill="white"/>
+      <circle cx="195" cy="29" r="7" fill="#162b41"/>
+      <text x="35" y="84" font-size="30" letter-spacing="-1" font-weight="bold" fill="#168fed">YGram</text>
+      <g fill="none" stroke="#23384f" stroke-width="3" stroke-linecap="round"><circle cx="295" cy="72" r="9"/><path d="M302 79l7 7"/></g>
+      <g fill="#23384f"><circle cx="342" cy="66" r="2.5"/><circle cx="342" cy="74" r="2.5"/><circle cx="342" cy="82" r="2.5"/></g>
+      <g fill="#eff4fa"><rect x="33" y="107" width="58" height="35" rx="18" fill="#d5edff"/><rect x="98" y="107" width="92" height="35" rx="18"/><rect x="197" y="107" width="76" height="35" rx="18"/><rect x="280" y="107" width="80" height="35" rx="18"/></g>
+      <g text-anchor="middle" fill="#5b708c" font-size="16" font-weight="bold"><text x="62" y="130" fill="#117ad1">All</text><text x="144" y="130">Unread</text><text x="235" y="130">Work</text><text x="320" y="130">Trips</text></g>
+      <g stroke="#e4edf5" stroke-width="1.5"><path d="M104 234H358M104 313H358M104 392H358"/></g>
+      <circle cx="62" cy="195" r="28" fill="url(#icon)"/>
+      <path d="M52 209V184Q52 181 55 181H69Q72 181 72 184V209L62 202Z" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="62" cy="274" r="28" fill="url(#mint)"/>
+      <path d="M43 285L58 261L67 275L73 267L83 285Z" fill="white"/>
+      <circle cx="62" cy="353" r="28" fill="url(#purple)"/>
+      <path d="M62 334Q64 351 80 353Q64 355 62 372Q60 355 44 353Q60 351 62 334" fill="white"/>
+      <g fill="#192f4d" font-size="19" font-weight="bold"><text x="106" y="190">Saved Messages</text><text x="106" y="269">Weekend hikes</text><text x="106" y="348">Design club</text></g>
+      <g fill="#70819a" font-size="16"><text x="106" y="214">Places to explore</text><text x="106" y="293">See you at sunrise!</text><text x="106" y="372">Love the new blue</text></g>
+      <circle cx="335" cy="278" r="12" fill="#168fed"/><text x="335" y="283" fill="white" font-size="14" text-anchor="middle" font-weight="bold">2</text>
+    </g>
+    <g transform="translate(661 229) rotate(-10)">
+      <path d="M0 29Q0 0 29 0H109Q138 0 138 29V57Q138 86 109 86H43L17 104L20 85Q0 82 0 57Z" fill="#084a9a" opacity=".14" transform="translate(0 8)"/>
+      <path d="M0 29Q0 0 29 0H109Q138 0 138 29V57Q138 86 109 86H43L17 104L20 85Q0 82 0 57Z" fill="white"/>
+      <g stroke="#168fed" stroke-width="6" stroke-linecap="round"><path d="M32 39V49M44 31V57M56 22V66M68 34V54M80 27V61M92 36V52M104 40V48"/></g>
+    </g>
+  </g>
+</svg>

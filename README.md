@@ -1,11 +1,35 @@
 # YGram for Android
 
-This is the first source-only public alpha of YGram, an independent Telegram client maintained by [Aashish Bhatia](https://github.com/abhatia1435). It includes account switching, Saved Messages shortcuts, message actions, exports and sticker tools. No installer is included.
+An independent, open-source [Telegram client for Android](https://github.com/TelegramMessenger/Telegram-Android). Swipe between accounts, choose your bottom bar shortcut and organize the messages you want to keep.
 
-[Build instructions](docs/BUILD.md) · [Features](docs/DIFFERENCES.md) · [Security](SECURITY.md)
+**[Download YGram 0.1.0](https://github.com/abhatia1435/YGram/releases/download/v0.1.0/YGram-0.1.0-arm64-v8a.apk)** · [Release notes and checksum](https://github.com/abhatia1435/YGram/releases/tag/v0.1.0)
+
+Android 6.0+ · ARM64 · Installs alongside Telegram
+
+## What YGram adds
+
+- 🔄 **Switch accounts without losing your place.** Swipe up or down on Profile.
+- 🔖 **Keep saves one tap away.** Put Saved Messages or Starred on the bottom bar.
+- 🎙️ **Review before sending.** Listen back to voice notes and put your most-used message actions first.
+- **Turn GIFs into stickers.** Resize stickers or transfer eligible packs to WhatsApp.
+- **Export a conversation.** Filter by date, sender or text. Save HTML, JSON and optional media.
+
+[All features](docs/DIFFERENCES.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/abhatia1435/YGram/issues/new?template=bug_report.md)
+
+## Before you install
+
+In 0.1.0, open **Settings → Chat Settings → YGram Settings** to get started.
+
+Starred Messages, Activity and timed group photos are experimental and off by default. Timed deletion can fail. Exports are unencrypted. Signed-in testing of 0.1.0 is incomplete. See [privacy and limitations](docs/PRIVACY_REVIEW.md).
+
+YGram is independent of Telegram. Keep private messages and credentials out of issues. [Report security concerns privately](SECURITY.md).
+
+## Development
+
+[Build from source](docs/BUILD.md) · [Contribute](CONTRIBUTING.md) · [Tests](docs/TESTING.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ## Credits and license
 
-Built on [Telegram for Android](https://github.com/TelegramMessenger/Telegram-Android/tree/4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7). Thanks to Telegram's contributors and Fahad Ali Javed for [XGram](https://github.com/fahadalijaved/XGram). YGram is independent of Telegram.
+Maintained by [Aashish Bhatia](https://github.com/abhatia1435). Thanks to Telegram's Android contributors and to Fahad Ali Javed, whose [XGram](https://github.com/fahadalijaved/XGram) inspired this project.
 
-See the [license](LICENSE) and [third-party credits](docs/THIRD_PARTY.md).
+YGram preserves the [upstream GPL license](LICENSE) and applicable [component notices](docs/THIRD_PARTY.md). See the [original upstream README](https://github.com/TelegramMessenger/Telegram-Android/blob/4a0740dc2a41e53bbb563eee9dafdcf3999bb8d7/README.md) for Telegram's original project guidance and localization resources.

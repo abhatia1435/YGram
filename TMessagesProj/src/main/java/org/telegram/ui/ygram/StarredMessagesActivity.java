@@ -217,7 +217,9 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
         return stale;
     }
 
+    private final java.util.ArrayDeque<Map.Entry<Long, ArrayList<StarRef>>> queued = new java.util.ArrayDeque<>();
     private void cancelRequests() {
+        queued.clear();
         generation++;
         for (int token : requests) getConnectionsManager().cancelRequest(token, true);
         requests.clear();
@@ -352,9 +354,20 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
         }
         pending = groups.size();
         listView.adapter.update(false);
-        for (Map.Entry<Long, ArrayList<StarRef>> group : groups.entrySet()) {
-            fetch(group.getKey(), group.getValue(), generation);
+        queued.clear();
+        queued.addAll(groups.entrySet());
+        nextGroup();
+    }
+
+    private void nextGroup() {
+        if (queued.isEmpty() || !valid()) return;
+        if (!new BatchGuard(currentAccount).ready()) {
+            cancelRequests();
+            listView.adapter.update(false);
+            return;
         }
+        Map.Entry<Long, ArrayList<StarRef>> next = queued.removeFirst();
+        fetch(next.getKey(), next.getValue(), generation);
     }
 
     private void fetch(long channel, ArrayList<StarRef> refs, int version) {
@@ -369,8 +382,14 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
             for (StarRef ref : refs) req.id.add(ref.message);
             request = req;
         }
+        BatchGuard guard = new BatchGuard(currentAccount);
         int token = getConnectionsManager().sendRequest(request, (result, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (!valid() || version != generation) return;
+            if (guard.error(error)) {
+                cancelRequests();
+                listView.adapter.update(false);
+                return;
+            }
             for (StarRef ref : refs) previews.remove(ref);
             if (error == null && result instanceof TLRPC.messages_Messages) {
                 TLRPC.messages_Messages data = (TLRPC.messages_Messages) result;
@@ -390,7 +409,8 @@ public class StarredMessagesActivity extends MediaListFragment implements Notifi
                 }
             }
             previews.keySet().removeAll(revokedPreviews());
-            if (--pending == 0) requests.clear();
+            requests.clear();
+            if (--pending > 0) nextGroup();
             listView.adapter.update(false);
         }));
         requests.add(token);

@@ -48,7 +48,7 @@ public class ChatArchiveTest {
     @Test public void roundTripWithMediaAndUntrustedText() throws Exception {
         File archive = tmp.newFile("test.zip");
         File media = tmp.newFile("sample");
-        Files.writeString(media.toPath(), "synthetic");
+        Files.write(media.toPath(), "synthetic".getBytes(StandardCharsets.UTF_8));
         try (ChatArchive writer = new ChatArchive(tmp.getRoot(), new FileOutputStream(archive), "<chat>", -123L, "group")) {
             String path = writer.media(43, media, "jpg");
             writer.message(43, 1, "A&B", "22", "🧪\"\\\n<script>", "photo", path, "../<img>.jpg", 7, 2);

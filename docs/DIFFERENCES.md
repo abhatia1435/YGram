@@ -4,7 +4,7 @@ This list describes YGram’s changes relative to its pinned upstream revision. 
 
 | Area | YGram changes |
 | --- | --- |
-| Settings | Chat Settings → YGram Settings collects the same controls available in context, including Message menu and its reorder page. |
+| Settings | Chat Settings → YGram Settings collects the same controls available in context, including Message menu and its reorder page. Support offers release notes, privacy limitations, a public issue link and an opt-in diagnostic preview. |
 | Navigation | Profile account swipes with section retention, separate Profile circle, selectable default/Saved/Starred/Activity shortcut, filled icons and restart confirmation. |
 | Chats | Optional solid tab tags, sticker size and fading times, message seconds, download progress, hidden Stories and playback preferences. |
 | Messages | Configurable message menu, voice review, save shortcut, photo copy and edit, selection tools, quick multi-forwarding and a hide-sender default. |
@@ -17,4 +17,4 @@ This list describes YGram’s changes relative to its pinned upstream revision. 
 | Export | Filtered ZIP with HTML, JSON and eligible media. Date, sender and text controls, background progress and cancellation. |
 | Moderation | Removed Users shortcut and selection, one bot across multiple eligible chats with role review. |
 
-[Changelog by version](../CHANGELOG.md) · [Code map](FEATURE_MAP.md) · [Privacy limits](PRIVACY_REVIEW.md) · [Pending checks](TEST_QUEUE.md)
+[Changelog by version](../CHANGELOG.md) · [Code map](FEATURE_MAP.md) · [Privacy limits](PRIVACY_REVIEW.md)

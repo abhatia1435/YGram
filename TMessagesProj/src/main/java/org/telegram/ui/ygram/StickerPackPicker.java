@@ -27,6 +27,7 @@ import java.util.HashSet;
 
 /** An explicit, separate pack edit. Sending a converted GIF never creates or changes a set. */
 public final class StickerPackPicker {
+    private final BatchGuard guard;
     private final ChatActivity chat;
     private final Activity activity;
     private final MessageObject message;
@@ -58,12 +59,13 @@ public final class StickerPackPicker {
         this.message = message;
         activity = chat.getParentActivity();
         account = chat.getCurrentAccount();
+        guard = new BatchGuard(account);
         owner = chat.getUserConfig().getClientUserId();
     }
 
     public static void open(ChatActivity chat, MessageObject message) {
         StickerPackPicker picker = new StickerPackPicker(chat, message);
-        if (picker.valid() && chat.beginStickerOperation(picker.cancel)) picker.load(0);
+        if (picker.valid() && picker.guard.ready() && chat.beginStickerOperation(picker.cancel)) picker.load(0);
     }
 
     private boolean valid() {
@@ -89,6 +91,7 @@ public final class StickerPackPicker {
         req.limit = 100;
         req.offset_id = offset;
         request = chat.getConnectionsManager().sendRequest(req, (response, failure) -> AndroidUtilities.runOnUIThread(() -> {
+            guard.error(failure);
             request = 0;
             if (valid() && response instanceof TLRPC.TL_messages_myStickers) {
                 ArrayList<TLRPC.StickerSetCovered> page = ((TLRPC.TL_messages_myStickers) response).sets;
@@ -184,7 +187,7 @@ public final class StickerPackPicker {
     }
 
     private void add(TLRPC.StickerSet set, String emoji) {
-        if (!chat.beginStickerOperation(cancel)) return;
+        if (!guard.ready() || !chat.beginStickerOperation(cancel)) return;
         spin();
         TLRPC.Document doc = message.getDocument();
         if (doc.access_hash == 0 || doc.file_reference == null || doc.file_reference.length == 0) {
@@ -209,6 +212,7 @@ public final class StickerPackPicker {
             query = q;
         }
         request = chat.getConnectionsManager().sendRequest(query, (response, failure) -> AndroidUtilities.runOnUIThread(() -> {
+            guard.error(failure);
             request = 0;
             if (valid() && response instanceof TLRPC.messages_Messages) {
                 for (TLRPC.Message fresh : ((TLRPC.messages_Messages) response).messages) {
@@ -244,6 +248,7 @@ public final class StickerPackPicker {
             req = add;
         }
         request = chat.getConnectionsManager().sendRequest(req, (response, failure) -> AndroidUtilities.runOnUIThread(() -> {
+            guard.error(failure);
             request = 0;
             String code = failure != null && failure.text != null ? failure.text : "";
             if (!refreshed && valid() && (code.startsWith("FILE_REFERENCE_") || code.equals("DOCUMENT_INVALID")

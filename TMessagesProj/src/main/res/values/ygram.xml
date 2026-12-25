@@ -40,7 +40,7 @@
     <string name="YGramAudio">Audio and voice messages</string>
     <string name="YGramFiles">Other files</string>
     <string name="YGramFetch">Download missing media</string>
-    <string name="YGramExportHint">The ZIP contains unencrypted HTML and JSON. Keep it private. Protected and disappearing messages are skipped.</string>
+    <string name="YGramExportHint">Keep the unencrypted ZIP private. Protected and disappearing messages are skipped. Each run allows up to 500 history pages and 2 GB of media.</string>
     <string name="YGramInvalidDates">Choose a valid date range.</string>
     <string name="YGramUnavailable">Export unavailable or already in progress.</string>
     <string name="YGramPreparing">Preparing archive…</string>
@@ -179,7 +179,7 @@
     <string name="YGramBotMany">Choose multiple chats</string>
     <string name="YGramBotReview">Review %1$d chats</string>
     <string name="YGramBotGrant">All available admin rights</string>
-    <string name="YGramBotGrantInfo">Includes adding admins where allowed. Turn off for the minimum admin role. Channels require an admin.</string>
+    <string name="YGramBotGrantInfo">Off by default. Turning this on can let the bot appoint other admins.</string>
     <string name="YGramBotChats">Groups and channels</string>
     <string name="YGramBotSearch">Search groups and channels</string>
     <string name="YGramBotMore">Load more chats</string>
@@ -216,6 +216,23 @@
     <string name="YGramActivityExperimentInfo">Show the bell and offer Activity as a bottom tab. Results come from recent chats on this device.</string>
     <string name="YGramTimedPhotosExperiment">Timed photos</string>
     <string name="YGramTimedPhotosExperimentInfo">Request deletion in groups and channels. Deletion can be late or fail.</string>
-    <string name="YGramReadActivity">Read all activity</string>
+    <string name="YGramReadActivity">Dismiss loaded activity</string>
     <string name="YGramSkipReasons">Excluded messages %1$d · Unsupported media %2$d · Over size limit %3$d · Files unavailable %4$d</string>
+    <string name="YGramFullWarning">Give this bot all available admin rights in every selected chat? Depending on your permissions, it may delete messages, manage members and appoint other admins.</string>
+    <string name="YGramGrantAll">Allow full rights</string>
+    <string name="YGramWait">Telegram requires a wait. Try again in %1$d seconds.</string>
+    <string name="YGramRestricted">Telegram restricted this action. YGram paused batch tools for at least %1$d seconds. Check your account before retrying.</string>
+    <string name="YGramBatchLimit">Choose up to %1$d items per batch.</string>
+    <string name="YGramBusy">Another batch is running. Finish or stop it first.</string>
+    <string name="YGramBudget">Export stopped at the workload limit. Choose a smaller date range or less media.</string>
+    <string name="YGramUnavailablePack">This pack contains stickers that cannot be shared.</string>
+    <string name="YGramAlreadyDeleting">Deletion has already been requested.</string>
+    <string name="YGramChanges">What’s new in YGram</string>
+    <string name="YGramChangesInfo">Swipe up or down on Profile to switch accounts. Customize the bottom bar, folder tags and message menu in YGram Settings.\n\nReview voice messages, export an eligible chat or send a GIF as a sticker. Bot tools start with minimum admin rights.\n\nStarred Messages, Activity and timed group photos are optional experiments.</string>
+    <string name="YGramDisclosure">Privacy and limitations</string>
+    <string name="YGramDisclosureInfo">YGram is an independent Telegram API client. Stars are stored on this device. Activity uses recent cached messages. Dismissing activity does not mark chats as read.\n\nExports are unencrypted and may remain after logout. Copying or sharing content can expose it to other apps.\n\nTimed photos may stay visible if deletion fails or YGram is closed. Recipients can keep copies. Review bot permissions before confirming. Partial changes may remain if you stop a batch.</string>
+    <string name="YGramReport">Report a bug</string>
+    <string name="YGramReportInfo">Open the public GitHub issue form? Remove chat content, phone numbers and login codes. Report security issues privately. Nothing is attached automatically.</string>
+    <string name="YGramDiagnostics">Copy diagnostic information</string>
+    <string name="YGramDiagnosticPreview">YGram %1$s (%2$d)\n%3$s\nAndroid %4$s\n%5$s</string>
 </resources>

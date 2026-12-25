@@ -7421,6 +7421,43 @@ public class MessagesController extends BaseController implements NotificationCe
         }
     }
 
+    /** A timed group post must stay visible locally until Telegram acknowledges the request. */
+    public void requestTimedPhotoDeletion(long dialog, int id, long owner, Utilities.Callback<Boolean> done) {
+        TLRPC.Chat chat = getChat(-dialog);
+        if (dialog >= 0 || id <= 0 || chat == null || owner == 0 || getUserConfig().getClientUserId() != owner) {
+            done.run(false);
+            return;
+        }
+        boolean channel = ChatObject.isChannel(chat);
+        TLObject request;
+        if (channel) {
+            TLRPC.TL_channels_deleteMessages del = new TLRPC.TL_channels_deleteMessages();
+            del.channel = getInputChannel(-dialog);
+            del.id.add(id);
+            request = del;
+        } else {
+            TLRPC.TL_messages_deleteMessages del = new TLRPC.TL_messages_deleteMessages();
+            del.id.add(id);
+            del.revoke = true;
+            request = del;
+        }
+        getConnectionsManager().sendRequest(request, (response, error) -> {
+            if (getUserConfig().getClientUserId() != owner) return;
+            boolean ok = error == null && response instanceof TLRPC.TL_messages_affectedMessages;
+            if (ok) {
+                TLRPC.TL_messages_affectedMessages result = (TLRPC.TL_messages_affectedMessages) response;
+                if (channel) processNewChannelDifferenceParams(result.pts, result.pts_count, -dialog);
+                else processNewDifferenceParams(-1, result.pts, -1, result.pts_count);
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                if (getUserConfig().getClientUserId() != owner) return;
+                if (ok) deleteMessages(new ArrayList<>(java.util.Collections.singletonList(id)), null, null,
+                        dialog, 0, true, ChatActivity.MODE_DEFAULT, true);
+                done.run(ok);
+            });
+        });
+    }
+
     public void deleteMessages(ArrayList<Integer> messages, ArrayList<Long> randoms, TLRPC.EncryptedChat encryptedChat, long dialogId, int topicId, boolean forAll, int mode) {
         deleteMessages(messages, randoms, encryptedChat, dialogId, forAll, mode, false, 0, null, topicId);
     }

@@ -127,15 +127,29 @@ dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 }
 
+def nativeInput = providers.gradleProperty('ygramNativeDir').orNull
+if (nativeInput) {
+    def abi = new File(nativeInput, 'arm64-v8a')
+    if (providers.gradleProperty('ygramDistribution').orNull != 'true' ||
+        providers.gradleProperty('ygramAbi').orNull != 'arm64-v8a' ||
+        !abi.isDirectory() || abi.list().sort() != ['libtmessages.49.so', 'libtwidget.so']) {
+        throw new GradleException('Expected the two ARM64 release libraries. See docs/BUILD.md.')
+    }
+}
+
 android {
     compileSdk 36
     buildToolsVersion '36.0.0'
     ndkVersion "27.2.12479018"
 
 
-    externalNativeBuild {
-        cmake {
-            path 'jni/CMakeLists.txt'
+    if (nativeInput) {
+        sourceSets.main.jniLibs.srcDir nativeInput
+    } else {
+        externalNativeBuild {
+            cmake {
+                path 'jni/CMakeLists.txt'
+            }
         }
     }
 
@@ -163,11 +177,13 @@ android {
 
         multiDexEnabled true
 
-        externalNativeBuild {
-            cmake {
-                version '3.22.1'
-                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
-                targets 'tmessages.49', 'twidget'
+        if (!nativeInput) {
+            externalNativeBuild {
+                cmake {
+                    version '3.22.1'
+                    arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23' //, '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+                    targets 'tmessages.49', 'twidget'
+                }
             }
         }
     }

@@ -31,6 +31,7 @@ jobs:
           echo '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
           test ! -e ygram.properties
           test ! -e TMessagesProj_App/src/debug/google-services.json
+          test ! -e TMessagesProj_App/src/release/google-services.json
           for script in scripts/*.sh; do bash -n "$script"; done
           # tinyasr models are for rebuilding libtgrust, which Telegram ships precompiled.
           git submodule update --init --recursive --depth 1 --jobs 4 -- . ':(exclude)TMessagesProj/jni/tinyasr'
@@ -43,13 +44,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
-      - name: Run existing JVM regression tests
-        run: ./gradlew --max-workers=3 -PygramAbi=arm64-v8a :TMessagesProj:testDebugUnitTest
+      - name: Run SQL fixtures, UI guards and Android JVM tests
+        run: pwsh -NoProfile -File scripts/test-change.ps1
       - name: Build compilation-only YGram Beta
         run: bash scripts/build-debug.sh arm64-v8a
       - name: Verify identity, SDK levels, signing and native libraries
         run: |
           bash scripts/verify-apk.sh
+          python3 scripts/check-apk-elf.py TMessagesProj_App/build/outputs/apk/afat/debug/app.apk "$ANDROID_HOME/build-tools/36.0.0/aapt2"
           mkdir -p artifacts
           cp TMessagesProj_App/build/outputs/apk/afat/debug/app.apk artifacts/YGram-beta-compile-only-arm64.apk
           cd artifacts

@@ -324,3 +324,21 @@ for ($i = 0; $i -lt $defaultY.path.Count; $i++) {
     }
 }
 "Validated $($actionIds.Count) message actions, $($indexed.Count) search results, $($variants.Count) launcher mappings and splash geometry."
+
+foreach ($label in @('YGramChanges', 'YGramDisclosure', 'YGramReport', 'YGramDiagnostics')) {
+    if (!$indexed.ContainsKey($label)) {throw "Missing public release help row $label"}
+}
+$helpSource = Get-Content -Raw "$ui/ygram/ReleaseHelp.java"
+if ($helpSource -match 'UserConfig|MessagesController|SharedPreferences|ANDROID_ID|Build.SERIAL|getDeviceId|Build.FINGERPRINT' -or
+    !$helpSource.Contains('https://github.com/abhatia1435/YGram/issues/new?template=bug_report.md')) {
+    throw 'Review diagnostic privacy and the issue destination.'
+}
+
+# English intro at 408 dpi on the Pixel. Confirm actual line breaks on the signed build too.
+$intro = ([xml](Get-Content 'TMessagesProj_App/src/main/res/values/strings.xml' -Raw -Encoding UTF8)).resources.string |
+    Where-Object { $_.name -eq 'Page1Message' }
+$lines = @($intro.InnerText.Replace('**', '') -split '\\n')
+if ($lines.Count -ne 2 -or $lines[0] -notmatch 'independent.*Telegram API' -or
+    ($lines | Where-Object { $_.Length -gt 36 -or !$_.Trim() })) {
+    throw 'Keep the independent client disclosure and sign-in prompt on two short lines.'
+}
