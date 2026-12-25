@@ -1,8 +1,10 @@
+[![YGram for Android — Telegram, your way](docs/artwork/ygram-launch.png)](https://raw.githubusercontent.com/abhatia1435/YGram/master/docs/artwork/YGram-Launch.mp4)
+
 # YGram for Android
 
 An independent, open-source [Telegram client for Android](https://github.com/TelegramMessenger/Telegram-Android). Swipe between accounts, choose your bottom bar shortcut and organize the messages you want to keep.
 
-**[Download YGram 0.1.0](https://github.com/abhatia1435/YGram/releases/download/v0.1.0/YGram-0.1.0-arm64-v8a.apk)** · [Release notes and checksum](https://github.com/abhatia1435/YGram/releases/tag/v0.1.0)
+**[Download YGram 0.1.0](https://github.com/abhatia1435/YGram/releases/download/v0.1.0/YGram-0.1.0-arm64-v8a.apk)** · [Watch the launch film (39s)](https://raw.githubusercontent.com/abhatia1435/YGram/master/docs/artwork/YGram-Launch.mp4) · [Release notes and checksum](https://github.com/abhatia1435/YGram/releases/tag/v0.1.0)
 
 Android 6.0+ · ARM64 · Installs alongside Telegram
 
@@ -13,6 +15,8 @@ Android 6.0+ · ARM64 · Installs alongside Telegram
 - 🎙️ **Review before sending.** Listen back to voice notes and put your most-used message actions first.
 - **Turn GIFs into stickers.** Resize stickers or transfer eligible packs to WhatsApp.
 - **Export a conversation.** Filter by date, sender or text. Save HTML, JSON and optional media.
+
+The film previews **Material** and **Glass** alongside the classic Telegram style. These theme options are in private beta.
 
 [All features](docs/DIFFERENCES.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/abhatia1435/YGram/issues/new?template=bug_report.md)
 

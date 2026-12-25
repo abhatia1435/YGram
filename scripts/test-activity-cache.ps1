@@ -1,6 +1,6 @@
 # Uses only a transient synthetic database. Never connects to a device.
 $ErrorActionPreference = 'Stop'
-$sqlite = (Get-Command sqlite3 -CommandType Application -ErrorAction Stop).Source
+$sqlite = (Get-Command sqlite3 -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $feed = Get-Content -Raw 'TMessagesProj/src/main/java/org/telegram/ui/ygram/ActivityFeed.java'
 $scan = [regex]::Match($feed, '(?s)queryFinalized\(\s*"([^"]+)"\s*\+\s*"([^"]+)", dialog\);')
 $parent = [regex]::Match($feed, 'executeInt\(\s*"([^"]+)"')
