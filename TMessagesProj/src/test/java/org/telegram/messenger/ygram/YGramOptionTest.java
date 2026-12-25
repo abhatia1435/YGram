@@ -107,6 +107,18 @@ public class YGramOptionTest {
     }
 
     @Test
+    public void extraFeedbackCanBeDisabledIndependently() {
+        assertFalse(YGramOption.ACTIVITY.enabled());
+        assertTrue(YGramOption.EXTRA_HAPTICS.enabled());
+        assertTrue(YGramOption.PREVIEW_HOLD.enabled());
+        YGramOption.EXTRA_HAPTICS.set(false);
+        assertFalse(YGramOption.EXTRA_HAPTICS.enabled());
+        assertFalse(YGramOption.ACTIVITY.enabled());
+        assertTrue(YGramOption.QUICK_FORWARD.enabled());
+        YGramOption.EXTRA_HAPTICS.set(true);
+    }
+
+    @Test
     public void eachSettingUsesAnIndependentKey() {
         HashSet<String> keys = new HashSet<>();
         for (YGramOption option : YGramOption.values()) {

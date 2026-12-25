@@ -1013,6 +1013,10 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
                 selectedTopicForTablet = topicId;
                 updateTopicsList(false, false);
             }
+            if (!mono && !openedForSelect && !searching && topic != null
+                    && org.telegram.messenger.ygram.YGramOption.RESUME_TOPIC.enabled()) {
+                getMessagesController().getMainSettings().edit().putInt("ygram_topic_" + chatId, topic.id).apply();
+            }
             ForumUtilities.openTopic(TopicsFragment.this, chatId, topic, 0);
         });
         recyclerListView.setOnItemLongClickListener((view, position, x, y) -> {
@@ -3987,6 +3991,19 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
             blurredView.setBackground(null);
         }
         if (isOpen) {
+            if (!backward && !openAnimationEnded && !openedForSelect && !searching && chatId > 0
+                    && getArguments() != null && !getArguments().containsKey("message_id")
+                    && !getArguments().containsKey("topic_id") && !getArguments().containsKey("start_from")
+                    && org.telegram.messenger.ygram.YGramOption.RESUME_TOPIC.enabled()) {
+                int last = getMessagesController().getMainSettings().getInt("ygram_topic_" + chatId, 0);
+                TLRPC.TL_forumTopic saved = last > 0 ? topicsController.findTopic(chatId, last) : null;
+                if (saved != null && !saved.hidden) AndroidUtilities.runOnUIThread(() -> {
+                    if (!isPaused() && getParentActivity() != null && getParentLayout() != null &&
+                            getParentLayout().getLastFragment() == this && !searching &&
+                            topicsController.findTopic(chatId, last) == saved)
+                        ForumUtilities.openTopic(this, chatId, saved, 0);
+                });
+            }
             openAnimationEnded = true;
             checkGroupCallJoin(lastCallCheckFromServer);
         }

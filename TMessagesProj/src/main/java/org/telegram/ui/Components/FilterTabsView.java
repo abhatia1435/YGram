@@ -168,7 +168,10 @@ public class FilterTabsView extends FrameLayout {
         }
 
         public boolean setTitle(String newTitle, ArrayList<TLRPC.MessageEntity> newEntities, boolean noanimate) {
-            if (TextUtils.equals(title, newTitle)) {
+            if (TextUtils.equals(title, newTitle) && this.noanimate == noanimate
+                    && (newEntities == null || newEntities.isEmpty())
+                    && (!(title instanceof android.text.Spanned) || ((android.text.Spanned) title)
+                    .getSpans(0, title.length(), AnimatedEmojiSpan.class).length == 0)) {
                 return false;
             }
             title = new SpannableStringBuilder(newTitle);
@@ -220,7 +223,7 @@ public class FilterTabsView extends FrameLayout {
         return ColorUtils.blendARGB(tagBadgeIdle, tagBadgeActive, progress);
     }
 
-    private static int badgeForWhiteText(int badge) {
+    static int badgeForWhiteText(int badge) {
         // Luminance <= 0.18 keeps white digits above 4.5:1 throughout the transition.
         if (ColorUtils.calculateLuminance(badge) <= 0.18) return badge;
         float low = 0f, high = 1f;
@@ -367,7 +370,19 @@ public class FilterTabsView extends FrameLayout {
                     progress = id == to ? animatingIndicatorProgress : id == from ? 1f - animatingIndicatorProgress : 0f;
                 }
                 tagProgress = Math.max(0f, Math.min(1f, progress));
-                org.telegram.ui.ygram.TagStyle.draw(canvas, tagBackground, 0, getWidth(), getHeight() / 2f,
+                if (org.telegram.messenger.ygram.InterfaceStyle.material()) {
+                    int accent = tagBadgeColor(1f);
+                    int surface = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider) | Color.BLACK;
+                    tagBackground.setStyle(Paint.Style.FILL);
+                    tagBackground.setColor(ColorUtils.blendARGB(surface, accent, tagProgress));
+                    float mid = getHeight() / 2f;
+                    canvas.drawRoundRect(dp(3), mid - dp(15), getWidth() - dp(3), mid + dp(15), dp(9), dp(9), tagBackground);
+                    tagBackground.setStyle(Paint.Style.STROKE);
+                    tagBackground.setStrokeWidth(AndroidUtilities.dpf2(1));
+                    tagBackground.setColor(ColorUtils.blendARGB(surface, accent, .5f + .5f * tagProgress));
+                    canvas.drawRoundRect(dp(3), mid - dp(15), getWidth() - dp(3), mid + dp(15), dp(9), dp(9), tagBackground);
+                    tagBackground.setStyle(Paint.Style.FILL);
+                } else org.telegram.ui.ygram.TagStyle.draw(canvas, tagBackground, 0, getWidth(), getHeight() / 2f,
                         Theme.getColor(unactiveTextColorKey, resourcesProvider),
                         Theme.getColor(activeTextColorKey, resourcesProvider), progress, resourcesProvider);
             }
@@ -431,6 +446,9 @@ public class FilterTabsView extends FrameLayout {
                     textPaint.setColor(ColorUtils.blendARGB(color1, color2, animationValue));
                 }
             }
+            if (tags && org.telegram.messenger.ygram.InterfaceStyle.material()) {
+                textPaint.setColor(tagProgress >= .5f ? Color.WHITE : Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+            }
             emojiColorFilter = new PorterDuffColorFilter(textPaint.getColor(), PorterDuff.Mode.SRC_IN);
 
             float counterWidth;
@@ -467,7 +485,8 @@ public class FilterTabsView extends FrameLayout {
                 textX = textX * changeProgress + animateFromTextX * (1f - changeProgress);
             }
 
-            if (!TextUtils.equals(currentTab.title, currentText)) {
+            // Identical text can carry different custom emoji documents on recycled tabs.
+            if (currentTab.title != currentText) {
                 currentText = currentTab.title;
                 textLayout = new StaticLayout(currentText, textPaint, dp(400), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0, false);
                 textLayoutEmojis = AnimatedEmojiSpan.update(currentTab.noanimate ? AnimatedEmojiDrawable.CACHE_TYPE_NOANIMATE_FOLDER : AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, this, textLayoutEmojis, textLayout);
@@ -536,9 +555,13 @@ public class FilterTabsView extends FrameLayout {
                     counterPaint.setColor(textPaint.getColor());
                 }
 
-                if (tags) {
+                if (tags && org.telegram.messenger.ygram.InterfaceStyle.material()) {
                     counterPaint.setColor(tagBadgeColor(tagProgress));
                     textCounterPaint.setColor(Color.WHITE);
+                    if (org.telegram.messenger.ygram.InterfaceStyle.material() && tagProgress >= .5f) {
+                        counterPaint.setColor(Color.WHITE);
+                        textCounterPaint.setColor(tagBadgeColor(1f));
+                    }
                 }
 
                 float x;
@@ -1227,6 +1250,7 @@ public class FilterTabsView extends FrameLayout {
                 delegate.onSamePageSelected();
                 return;
             }
+            if (!tabView.currentTab.isLocked) org.telegram.ui.ygram.TabFeedback.tick(view, false);
             scrollToTab(tabView.currentTab, position);
         });
         listView.setOnItemLongClickListener((view, position) -> {

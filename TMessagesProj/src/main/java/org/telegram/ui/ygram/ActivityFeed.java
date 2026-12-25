@@ -105,6 +105,7 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
     @Override protected void selectPage(int id) { page = id; listView.adapter.update(false); }
 
     @Override public View createView(Context context) {
+        emptyAnimations.clear();
         View root = super.createView(context);
         ActionBarMenuItem menu = createOverflow(-52);
         ActionBarMenuSubItem filter = menu.addSubItem(1, R.drawable.msg_markunread, label(R.string.YGramFeedUnread));
@@ -117,10 +118,6 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
             selectPage(page);
             listView.scrollToPosition(0);
         });
-        menu.addSubItem(2, R.drawable.msg_retry, label(R.string.YGramFeedRefresh)).setOnClickListener(v -> {
-            menu.closeSubMenu();
-            read();
-        });
         menu.addSubItem(4, R.drawable.msg_markread, label(R.string.YGramReadActivity)).setOnClickListener(v -> {
             menu.closeSubMenu();
             readAll();
@@ -131,9 +128,48 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
             menu.closeSubMenu();
             if (!active || !more) return;
             if (loading) expandQueued = true;
-            else { limit += 32; read(); }
+            else { showScanCount = true; limit += 32; shown += 150; read(); }
         });
         return root;
+    }
+
+    private final android.util.SparseArray<org.telegram.ui.Components.RLottieImageView> emptyAnimations = new android.util.SparseArray<>();
+
+    private void arm(boolean value) {
+        if (armed == value) return;
+        armed = value;
+        if (simpleActionBar != null) simpleActionBar.setTitle(value ? label(R.string.YGramReleaseRefresh) : getTitle());
+        if (value) TabFeedback.tick(listView, true);
+    }
+
+    private float pullX, pullY;
+    private boolean trackingPull, armed, showScanCount;
+    private int scanned;
+
+    @Override protected void observePull(android.view.MotionEvent e) {
+        int action = e.getActionMasked();
+        if (action == android.view.MotionEvent.ACTION_DOWN) {
+            trackingPull = active && !loading && !listView.canScrollVertically(-1);
+            pullX = e.getX();
+            pullY = e.getY();
+            arm(false);
+        } else if (trackingPull) {
+            float dy = e.getY() - pullY;
+            if (action == android.view.MotionEvent.ACTION_CANCEL || e.getPointerCount() != 1 ||
+                    Math.abs(e.getX() - pullX) > AndroidUtilities.dp(24) || dy < -AndroidUtilities.dp(6)) {
+                trackingPull = false;
+            } else if (action == android.view.MotionEvent.ACTION_MOVE) {
+                boolean ready = dy >= AndroidUtilities.dp(76);
+                arm(ready);
+            } else if (action == android.view.MotionEvent.ACTION_UP) {
+                trackingPull = false;
+                if (armed && active && !loading && !listView.canScrollVertically(-1)) {
+                    showScanCount = true;
+                    read();
+                }
+            }
+        }
+        if (!trackingPull) arm(false);
     }
 
     private void updateUnreadAction(ActionBarMenuSubItem action) {
@@ -151,6 +187,7 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
         super.onResume();
         if (active) return;
         active = true;
+        for (int i = 0; i < emptyAnimations.size(); i++) playEmpty(emptyAnimations.valueAt(i));
         for (int event : EVENTS) getNotificationCenter().addObserver(this, event);
         read();
     }
@@ -158,6 +195,9 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
     private void stop() {
         if (!active) return;
         active = loading = refreshQueued = expandQueued = false;
+        for (int i = 0; i < emptyAnimations.size(); i++) emptyAnimations.valueAt(i).stopAnimation();
+        trackingPull = showScanCount = false;
+        arm(false);
         generation++;
         AndroidUtilities.cancelRunOnUIThread(refresh);
         for (int event : EVENTS) getNotificationCenter().removeObserver(this, event);
@@ -186,7 +226,7 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
         int token = ++generation;
         // Retain completed snapshots, including empty categories, while refreshing.
         boolean removed = events.removeIf(e -> !allowed(e.message.dialog_id));
-        if (removed || !hasSnapshot && !failed) listView.adapter.update(false);
+        if (removed) listView.adapter.update(false);
         ArrayList<Long> ids = new ArrayList<>();
         HashSet<Long> seen = new HashSet<>();
         for (TLRPC.Dialog d : getMessagesController().getAllDialogs()) {
@@ -194,6 +234,7 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
             if (ids.size() == limit) { pendingMore = true; break; }
             ids.add(d.id);
         }
+        scanned = ids.size();
         scan(getMessagesStorage(), ids, new ArrayList<>(), 0, token);
     }
 
@@ -220,7 +261,7 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
         if (!active || token != generation || currentAccount != UserConfig.selectedAccount
                 || owner != getUserConfig().getClientUserId()) return;
         loading = false;
-        boolean changed = failed || !hasSnapshot || result == null;
+        boolean changed = failed || !hasSnapshot || result == null || showScanCount;
         failed = result == null;
         if (!failed) {
             hasSnapshot = true;
@@ -248,10 +289,17 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
             events.removeIf(e -> !allowed(e.message.dialog_id));
         }
         if (changed) listView.adapter.update(false);
+        if (showScanCount && !failed && getContext() != null) {
+            org.telegram.ui.Components.BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check,
+                    getContext().getString(R.string.YGramFeedScanned, scanned)).show();
+        }
+        showScanCount = false;
         boolean expand = expandQueued;
         expandQueued = false;
         if (expand && more && !failed) {
+            showScanCount = true;
             limit += 32;
+            shown += 150;
             read();
         } else if (refreshQueued) AndroidUtilities.runOnUIThread(refresh, 160);
     }
@@ -318,8 +366,26 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
         fillPage(items, id, new ArrayList<>());
     }
 
-    private UItem caughtUpItem() {
-        // Match Telegram's empty-list typography and tint without a player or progress view.
+    private void playEmpty(org.telegram.ui.Components.RLottieImageView duck) {
+        if (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            duck.setProgress(.5f);
+        } else if (active) duck.playAnimation();
+    }
+
+    private UItem caughtUpItem(int slot) {
+        org.telegram.ui.Components.RLottieImageView previous = emptyAnimations.get(slot);
+        if (previous != null && previous.getParent() instanceof android.widget.LinearLayout) {
+            return UItem.asCustom((View) previous.getParent(), 168);
+        }
+        android.widget.LinearLayout box = new android.widget.LinearLayout(getContext());
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER);
+        org.telegram.ui.Components.RLottieImageView duck = new org.telegram.ui.Components.RLottieImageView(getContext());
+        duck.setAutoRepeat(true);
+        duck.setAnimation(R.raw.utyan_draw, 92, 92);
+        box.addView(duck, AndroidUtilities.dp(92), AndroidUtilities.dp(92));
+        emptyAnimations.put(slot, duck);
+        playEmpty(duck);
         android.widget.TextView text = new android.widget.TextView(getContext());
         text.setText(label(R.string.YGramCaughtUp));
         text.setGravity(android.view.Gravity.CENTER);
@@ -327,7 +393,8 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
         text.setTypeface(org.telegram.messenger.AndroidUtilities.bold());
         org.telegram.ui.ActionBar.ThemeBind.textColor(text,
                 org.telegram.ui.ActionBar.Theme.key_emptyListPlaceholder, getResourceProvider());
-        return UItem.asCustom(text, 112);
+        box.addView(text);
+        return UItem.asCustom(box, 168);
     }
 
     private void fillPage(ArrayList<UItem> items, int page, ArrayList<Entry> visible) {
@@ -355,15 +422,13 @@ public class ActivityFeed extends MediaListFragment implements NotificationCente
                     ((org.telegram.ui.Cells.DialogCell) view).setDialog(e.message.dialog_id, e.preview, e.date, false, false);
             }));
         }
-        if (loading && !hasSnapshot && !failed && visible.isEmpty()) items.add(loadingItem());
-        else if (failed) items.add(UItem.asButton(RETRY, label(R.string.YGramFeedError)));
-        else {
-            if (visible.isEmpty()) {
-                if (unread && onlyChat == 0 && hasSnapshot) items.add(caughtUpItem());
-                else if (!hasSnapshot) items.add(loadingItem());
-                else items.add(UItem.asShadow(label(R.string.YGramFeedEmpty)));
-            }
+        if (failed) items.add(UItem.asButton(RETRY, R.drawable.msg_retry, label(R.string.YGramFeedError)));
+        else if (visible.isEmpty() && hasSnapshot) {
+            if (unread && onlyChat == 0) items.add(caughtUpItem(page));
+            else items.add(UItem.asShadow(label(R.string.YGramFeedEmpty)));
         }
+        // Do not briefly show the footer at the top before the first storage result.
+        if (!failed && !hasSnapshot) return;
         items.add(UItem.asShadow(label(R.string.YGramFeedInfo)));
     }
 

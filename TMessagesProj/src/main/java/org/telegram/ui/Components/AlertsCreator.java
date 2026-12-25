@@ -3887,6 +3887,10 @@ public class AlertsCreator {
     }
 
     public static BottomSheet createTimePickerDialog(Context context, String title, int time, int minTime, int maxTime, final Utilities.Callback<Integer> whenPicked) {
+        return createTimePickerDialog(context, title, time, minTime, maxTime, false, whenPicked);
+    }
+
+    public static BottomSheet createTimePickerDialog(Context context, String title, int time, int minTime, int maxTime, boolean explicitSelection, final Utilities.Callback<Integer> whenPicked) {
         if (context == null) {
             return null;
         }
@@ -4067,6 +4071,14 @@ public class AlertsCreator {
         container.addView(button, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 0, 16, 12, 16, 12));
 
         builder.setCustomView(container);
+        if (explicitSelection) {
+            button.setOnClickListener(v -> {
+                int selected = hourPicker.getValue() * 60 + minutePicker.getValue();
+                sheet[0].dismiss();
+                whenPicked.run(selected);
+            });
+            return sheet[0] = builder.create();
+        }
         BottomSheet bottomSheet = builder.show();
         bottomSheet.setOnDismissListener(dialog -> {
             whenPicked.run(hourPicker.getValue() * 60 + minutePicker.getValue());

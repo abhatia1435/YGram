@@ -19,16 +19,21 @@ public final class TagStyle {
         int neutral = idle | 0xff000000;
         int normal = ColorUtils.blendARGB(base, neutral, .12f);
         int selected = ColorUtils.blendARGB(base, accent, .23f);
-        float left = start + dp(3), right = end - dp(3), radius = dp(15);
+        if (org.telegram.messenger.ygram.InterfaceStyle.material()) {
+            normal = base;
+            selected = accent;
+        }
+        float halfHeight = dp(15);
+        float left = start + dp(3), right = end - dp(3), radius = dp(org.telegram.messenger.ygram.InterfaceStyle.material() ? 9 : 15);
         if (left >= right) return;
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(ColorUtils.blendARGB(normal, selected, t));
-        canvas.drawRoundRect(left, center - radius, right, center + radius, radius, radius, paint);
+        canvas.drawRoundRect(left, center - halfHeight, right, center + halfHeight, radius, radius, paint);
         paint.setStrokeWidth(org.telegram.messenger.AndroidUtilities.dpf2(.9f));
         paint.setStyle(Paint.Style.STROKE);
         paint.setColor(ColorUtils.blendARGB(ColorUtils.blendARGB(base, neutral, .38f),
                 ColorUtils.blendARGB(base, accent, .74f), t));
-        canvas.drawRoundRect(left, center - radius, right, center + radius, radius, radius, paint);
+        canvas.drawRoundRect(left, center - halfHeight, right, center + halfHeight, radius, radius, paint);
         paint.setStyle(Paint.Style.FILL);
     }
 }

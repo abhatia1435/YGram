@@ -2,29 +2,40 @@
 
 # YGram for Android
 
-An independent, open-source [Telegram client for Android](https://github.com/TelegramMessenger/Telegram-Android). Swipe between accounts, choose your bottom bar shortcut and organize the messages you want to keep.
+YGram is an independent, open-source [Telegram client for Android](https://github.com/TelegramMessenger/Telegram-Android). Pick a look, put your most-used chats and tools within reach, and keep your Telegram colors.
 
-**[Download YGram 0.1.0](https://github.com/abhatia1435/YGram/releases/download/v0.1.0/YGram-0.1.0-arm64-v8a.apk)** · [Watch the launch film (39s)](https://raw.githubusercontent.com/abhatia1435/YGram/master/docs/artwork/YGram-Launch.mp4) · [Release notes and checksum](https://github.com/abhatia1435/YGram/releases/tag/v0.1.0)
+**[Download the current stable APK](https://github.com/abhatia1435/YGram/releases/latest)** · [Launch film (36s)](https://raw.githubusercontent.com/abhatia1435/YGram/master/docs/artwork/YGram-Launch.mp4) · [Versions and checksums](https://github.com/abhatia1435/YGram/releases)
 
 Android 6.0+ · ARM64 · Installs alongside Telegram
 
-## What YGram adds
+## Material 3 Expressive
 
-- 🔄 **Switch accounts without losing your place.** Swipe up or down on Profile.
-- 🔖 **Keep saves one tap away.** Put Saved Messages or Starred on the bottom bar.
-- 🎙️ **Review before sending.** Listen back to voice notes and put your most-used message actions first.
-- **Turn GIFs into stickers.** Resize stickers or transfer eligible packs to WhatsApp.
-- **Export a conversation.** Filter by date, sender or text. Save HTML, JSON and optional media.
+Material brings rounded profile actions, grouped settings, clearer selection states and larger switches to familiar Telegram screens. Google Sans highlights titles. Messages and menus keep Telegram’s typography. Change your Telegram color theme and the profile buttons follow the bottom bar.
 
-The film previews **Material** and **Glass** alongside the classic Telegram style. These theme options are in private beta.
+Open **Settings → YGram Settings → Interface style** and choose a style. Restart when prompted.
+
+| Style | What changes |
+| --- | --- |
+| **Material 3 Expressive** | Solid surfaces, shaped tabs and a distinct slider handle. Telegram icons stay familiar. |
+| **Telegram** | The familiar controls and layout. This is the default. |
+
+## Everyday shortcuts
+
+- **Switch accounts** with a vertical swipe on Profile. Hold Chats to pick a folder.
+- **Keep saves nearby.** Put Saved Messages or local Starred messages on the bottom bar.
+- **Make the message menu yours.** Move common actions up and review voice notes before sending.
+- **Pin forwarding destinations.** Hold a chat in the forward sheet. Quick Forward keeps it near the front. Android decides where system suggestions appear.
+- **Adjust the details.** Resize GIFs in chat independently of stickers. Turn off Extra haptics for Telegram’s usual feedback.
+- **Work with stickers.** Turn GIFs into stickers, adjust sticker size or transfer eligible packs to WhatsApp.
+- **Export a conversation.** Filter by sender, date or text. Choose HTML, JSON and optional media.
 
 [All features](docs/DIFFERENCES.md) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/abhatia1435/YGram/issues/new?template=bug_report.md)
 
 ## Before you install
 
-In 0.1.0, open **Settings → Chat Settings → YGram Settings** to get started.
+Download the APK for an ARM64 Android device. If you already have the public app, install it in place to keep your accounts and preferences.
 
-Starred Messages, Activity and timed group photos are experimental and off by default. Timed deletion can fail. Exports are unencrypted. Signed-in testing of 0.1.0 is incomplete. See [privacy and limitations](docs/PRIVACY_REVIEW.md).
+Starred Messages, Activity and timed group photos are experimental and off by default. Timed deletion can fail. Exports are unencrypted. See [privacy and limitations](docs/PRIVACY_REVIEW.md).
 
 YGram is independent of Telegram. Keep private messages and credentials out of issues. [Report security concerns privately](SECURITY.md).
 

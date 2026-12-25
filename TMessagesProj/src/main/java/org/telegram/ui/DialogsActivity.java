@@ -719,6 +719,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final static int add_to_folder = 109;
     private final static int remove_from_folder = 110;
     private final static int community_ungroup = 111;
+    private final static int export_chats = 112;
 
     private final static int ARCHIVE_ITEM_STATE_PINNED = 0;
     private final static int ARCHIVE_ITEM_STATE_SHOWED = 1;
@@ -1537,6 +1538,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                     viewPages[0] = viewPages[1];
                                     viewPages[1] = tempPage;
                                     filterTabsView.selectTabWithId(viewPages[0].selectedType, 1.0f);
+                                    org.telegram.ui.ygram.TabFeedback.tick(filterTabsView, true);
                                     updateCounters(false);
                                     updateUnreadOnlyBanner(true);
                                     viewPages[0].dialogsAdapter.resume();
@@ -3457,7 +3459,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
                 SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
                 ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                actionBar.setTitle(ssb, statusDrawable);
+                String customTitle = org.telegram.messenger.ygram.YGramOption.available() ? org.telegram.ui.ygram.ChatTitle.title() : "";
+                actionBar.setTitle(customTitle.isEmpty() ? ssb : customTitle, statusDrawable);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
             if (folderId == 0) {
@@ -3486,7 +3489,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         ) {
             filterTabsView = new FilterTabsView(context, resourceProvider) {
                 @Override protected boolean useFolderTags() {
-                    return initialDialogsType == DIALOGS_TYPE_DEFAULT && org.telegram.messenger.ygram.YGramOption.FOLDER_TAGS.enabled();
+                    return initialDialogsType == DIALOGS_TYPE_DEFAULT && (org.telegram.messenger.ygram.InterfaceStyle.material() || org.telegram.messenger.ygram.YGramOption.FOLDER_TAGS.enabled());
                 }
                 @Override
                 public boolean onInterceptTouchEvent(MotionEvent ev) {
@@ -3926,6 +3929,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         hideActionMode(true);
                     });
                     showDialog(sheet);
+                } else if (id == export_chats) {
+                    ArrayList<Long> selection = new ArrayList<>(selectedDialogs);
+                    hideActionMode(true);
+                    org.telegram.ui.ygram.ChatExport.showBatch(DialogsActivity.this, selection);
                 } else if (id == remove_from_folder) {
                     MessagesController.DialogFilter filter = getMessagesController().getDialogFilters().get(viewPages[0].selectedType);
                     ArrayList<Long> neverShow = FiltersListBottomSheet.getDialogsCount(DialogsActivity.this, filter, selectedDialogs, false, false);
@@ -4013,6 +4020,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             viewPage.addView(viewPage.progressView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
 
             viewPage.listView = new DialogsRecyclerView(context, viewPage);
+        if (org.telegram.messenger.ygram.InterfaceStyle.material()) viewPage.listView.setSelectorRadius(dp(18));
             glassEngine.addScrolledView(viewPage.listView);
             viewPage.scroller = new RecyclerListViewScroller(viewPage.listView);
             viewPage.listView.setAllowStopHeaveOperations(true);
@@ -4684,6 +4692,26 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
         contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParams());
+        if (org.telegram.messenger.ygram.YGramOption.available() && !onlySelect && !isArchive()
+                && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+            floatingButton3.setOnLongClickListener(v -> {
+                if (getMessagesController().isFrozen() || getParentActivity() == null || isPaused()) return false;
+                org.telegram.ui.Components.ItemOptions actions = org.telegram.ui.Components.ItemOptions.makeOptions(this, v);
+                ArrayList<View> buttons = new ArrayList<>();
+                actions.add(R.drawable.msg_groups, getString(R.string.NewGroup), () -> presentFragment(new GroupCreateActivity(new Bundle())));
+                buttons.add(actions.getLastView());
+                actions.add(R.drawable.msg_channel, getString(R.string.NewChannel), () -> {
+                    Bundle args = new Bundle();
+                    args.putInt("step", 0);
+                    presentFragment(new ChannelCreateActivity(args));
+                });
+                buttons.add(actions.getLastView());
+                actions.add(R.drawable.msg_edit, getString(R.string.NewConversationShortcut), this::openWriteContacts);
+                buttons.add(actions.getLastView());
+                org.telegram.ui.ygram.QuickActions.track(v, actions, buttons);
+                return true;
+            });
+        }
         floatingButton3.setOnClickListener(v -> {
             if (parentLayout != null && parentLayout.isInPreviewMode()) {
                 finishPreviewFragment();
@@ -6709,6 +6737,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         archiveItem = otherItem.addSubItem(archive, R.drawable.msg_archive, LocaleController.getString(R.string.Archive));
         pin2Item = otherItem.addSubItem(pin2, R.drawable.msg_pin, LocaleController.getString(R.string.DialogPin));
         addToFolderItem = otherItem.addSubItem(add_to_folder, R.drawable.msg_addfolder, LocaleController.getString(R.string.FilterAddTo));
+        if (android.os.Build.VERSION.SDK_INT >= 29 && org.telegram.messenger.ygram.YGramOption.available()) {
+            otherItem.addSubItem(export_chats, R.drawable.msg_download, getContext().getString(R.string.YGramExportChats));
+        }
         removeFromFolderItem = otherItem.addSubItem(remove_from_folder, R.drawable.msg_removefolder, LocaleController.getString(R.string.FilterRemoveFrom));
         readItem = otherItem.addSubItem(read, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAsRead));
         clearItem = otherItem.addSubItem(clear, R.drawable.msg_clear, LocaleController.getString(R.string.ClearHistory));
@@ -7524,6 +7555,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             if (searchTabsView == null && searchViewPager != null && !onlyDialogsAdapter && communityId == 0) {
                 searchTabsView = searchViewPager.createTabsView(false, ViewPagerFixed.SELECTOR_TYPE_BUBBLE_STYLE);
+                searchTabsView.setSearchChips(org.telegram.messenger.ygram.InterfaceStyle.material()
+                        || org.telegram.messenger.ygram.YGramOption.FOLDER_TAGS.enabled());
                 searchTabsAndFiltersLayout.addView(searchTabsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
             } else if (searchTabsAndFiltersLayout != null && onlyDialogsAdapter && communityId == 0) {
                 AndroidUtilities.removeFromParent(searchTabsView);
@@ -14107,7 +14140,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private boolean isSupportSearch() {
-        return initialDialogsType != DIALOGS_TYPE_ADD_USERS_TO;
+        return initialDialogsType != DIALOGS_TYPE_ADD_USERS_TO || org.telegram.messenger.ygram.YGramOption.available()
+                && getArguments() != null && getArguments().getBoolean("ygramBotSearch");
     }
 
     public long getCommunityId() {

@@ -14054,6 +14054,11 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void deleteParticipantFromChat(long chatId, TLRPC.InputPeer peer, boolean forceDelete, boolean revoke, Runnable whenDone) {
+        deleteParticipantFromChat(chatId, peer, forceDelete, revoke, true, whenDone, null);
+    }
+
+    public void deleteParticipantFromChat(long chatId, TLRPC.InputPeer peer, boolean forceDelete, boolean revoke,
+                                          boolean revokeHistory, Runnable whenDone, Utilities.Callback<TLRPC.TL_error> onFailure) {
         if (peer == null) {
             return;
         }
@@ -14104,7 +14109,8 @@ public class MessagesController extends BaseController implements NotificationCe
             TLRPC.TL_messages_deleteChatUser req = new TLRPC.TL_messages_deleteChatUser();
             req.chat_id = chatId;
             req.user_id = (TLRPC.InputUser) getInputUser(peer);
-            req.revoke_history = true;
+            // Preserve the original single-member behavior. Batch removal keeps history.
+            req.revoke_history = revokeHistory;
             request = req;
         }
         if (self) {
@@ -14112,6 +14118,7 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         getConnectionsManager().sendRequest(request, (response, error) -> {
             if (error != null) {
+                if (onFailure != null) AndroidUtilities.runOnUIThread(() -> onFailure.run(error));
                 return;
             }
             TLRPC.Updates updates = (TLRPC.Updates) response;

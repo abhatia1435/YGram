@@ -207,6 +207,11 @@ public class SavedMessagesController {
         }
     }
 
+    /** Never downgrade a foreground load to cache-only when the tabs are rebuilt. */
+    public void warmCache() {
+        if (!loadedCache && !loadingCache && !dialogsLoading) loadDialogs(true);
+    }
+
     public void loadDialogs(boolean onlyCache) {
         loadingCacheOnly = onlyCache;
         if (dialogsLoading || dialogsEndReached || loadingCache) {

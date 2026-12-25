@@ -260,6 +260,27 @@ public class AndroidUtilities {
     public static ThreadLocal<byte[]> readBufferLocal = new ThreadLocal<>();
     public static ThreadLocal<byte[]> bufferLocal = new ThreadLocal<>();
 
+    // One font family per process. Interface style changes restart the activity process.
+    private static class ExpressiveFonts {
+        static final Typeface medium = load(600, Typeface.DEFAULT_BOLD);
+
+        static Typeface load(int weight, Typeface fallback) {
+            if (Build.VERSION.SDK_INT < 26) return fallback;
+            try {
+                Typeface face = new Typeface.Builder(ApplicationLoader.applicationContext.getAssets(), "fonts/GoogleSansFlex.ttf")
+                        .setFontVariationSettings("'wght' " + weight + ", 'opsz' 16")
+                        .setWeight(weight).build();
+                return face != null ? face : fallback;
+            } catch (RuntimeException unavailable) {
+                return fallback;
+            }
+        }
+    }
+
+    public static Typeface heading() {
+        return org.telegram.messenger.ygram.InterfaceStyle.material() ? ExpressiveFonts.medium : bold();
+    }
+
     public static Typeface bold() {
         if (mediumTypeface == null) {
             if (SharedConfig.useSystemBoldFont && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

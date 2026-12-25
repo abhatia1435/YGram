@@ -440,6 +440,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     return;
                 }
 
+                // ClickHelper supplies LONG_PRESS after it requests the initial tab.
+                if (!tabsView.isStartingTabHold()) org.telegram.ui.ygram.TabFeedback.tick(v, tabsView.isCommittingTabDrag());
                 selectTab(position, true);
                 viewPager.scrollToPosition(position);
             });
@@ -542,12 +544,16 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             args.putBoolean("needFinishFragment", false);
             presentFragment(new CallLogActivity(args));
         });
-        o.setBlur(true);
+        o.setBlur(!org.telegram.messenger.ygram.InterfaceStyle.material());
         o.translate(0, -dp(4));
         o.setGravity(Gravity.LEFT);
         final ShapeDrawable bg = Theme.createRoundRectDrawable(dp(28), getThemedColor(Theme.key_windowBackgroundWhite));
         bg.getPaint().setShadowLayer(dp(6), 0, dp(1), Theme.multAlpha(0xFF000000, 0.15f));
-        o.setScrimViewBackground(bg);
+        if (org.telegram.messenger.ygram.InterfaceStyle.material()) {
+            o.setDrawScrim(false);
+            o.setMenuGlassRadius(dp(20));
+            o.setBackgroundColor(getThemedColor(Theme.key_dialogBackground));
+        } else o.setScrimViewBackground(bg);
         o.show();
         return true;
     }
@@ -555,7 +561,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     /** [NEWS-SETTINGS] A long press on News opens its settings, through the feed when it is open (it follows a change). */
     private boolean openNewsSettings(View anchor) {
         if (getContext() == null || getParentActivity() == null || !newsTabShown) return false;
-        anchor.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS, android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
         for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
             final BaseFragment fragment = fragmentsArr.valueAt(a).fragment;
             if (fragment instanceof NewsActivity) {
@@ -575,11 +580,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             getUserConfig().setShowCallsTab(false);
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.callTabsVisibleToggled);
         });
-        o.setBlur(true);
+        o.setBlur(!org.telegram.messenger.ygram.InterfaceStyle.material());
         o.translate(0, -dp(4));
         final ShapeDrawable bg = Theme.createRoundRectDrawable(dp(28), getThemedColor(Theme.key_windowBackgroundWhite));
         bg.getPaint().setShadowLayer(dp(6), 0, dp(1), Theme.multAlpha(0xFF000000, 0.15f));
-        o.setScrimViewBackground(bg);
+        if (org.telegram.messenger.ygram.InterfaceStyle.material()) {
+            o.setDrawScrim(false);
+            o.setMenuGlassRadius(dp(20));
+            o.setBackgroundColor(getThemedColor(Theme.key_dialogBackground));
+        } else o.setScrimViewBackground(bg);
         o.show();
         return true;
     }
@@ -634,12 +643,16 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             });
             o.addView(folderItem, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
-//        o.setBlur(true);
+//        o.setBlur(!org.telegram.messenger.ygram.InterfaceStyle.material());
         o.translate(-dp(8), -dp(4));
         o.setMaxHeight(dp(400));
         final ShapeDrawable bg = Theme.createRoundRectDrawable(dp(28), getThemedColor(Theme.key_windowBackgroundWhite));
         bg.getPaint().setShadowLayer(dp(6), 0, dp(1), Theme.multAlpha(0xFF000000, 0.15f));
-        o.setScrimViewBackground(bg);
+        if (org.telegram.messenger.ygram.InterfaceStyle.material()) {
+            o.setDrawScrim(false);
+            o.setMenuGlassRadius(dp(20));
+            o.setBackgroundColor(getThemedColor(Theme.key_dialogBackground));
+        } else o.setScrimViewBackground(bg);
         o.setGravity(Gravity.LEFT);
         o.show();
 
@@ -799,11 +812,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             }
         }
 
-        o.setBlur(true);
+        o.setBlur(!org.telegram.messenger.ygram.InterfaceStyle.material());
         o.translate(0, -dp(4));
         final ShapeDrawable bg = Theme.createRoundRectDrawable(dp(28), getThemedColor(Theme.key_windowBackgroundWhite));
         bg.getPaint().setShadowLayer(dp(6), 0, dp(1), Theme.multAlpha(0xFF000000, 0.15f));
-        o.setScrimViewBackground(bg);
+        if (org.telegram.messenger.ygram.InterfaceStyle.material()) {
+            o.setDrawScrim(false);
+            o.setMenuGlassRadius(dp(20));
+            o.setBackgroundColor(getThemedColor(Theme.key_dialogBackground));
+        } else o.setScrimViewBackground(bg);
         o.show();
 
         HintsController.Hint.AccountSwitchHint.doNotShowAgain();
@@ -857,8 +874,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         return btn;
     }
 
+    private int swipeOrigin = -1;
+
     @Override
     protected void onViewPagerScrollEnd() {
+        if (swipeOrigin >= 0 && viewPager != null && swipeOrigin != viewPager.getCurrentPosition()) {
+            org.telegram.ui.ygram.TabFeedback.tick(tabsView, true);
+        }
+        swipeOrigin = -1;
         if (tabsView != null) {
             selectTab(viewPager.getCurrentPosition(), true);
             if (tabsView.circularProfile) tabsView.setProfileFlight(null, null, 0);
@@ -869,9 +892,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (viewPager != null) {
             final int currentPosition = viewPager.getCurrentPosition();
             checkReplacedFragments(true);
-            if (currentPosition != POSITION_PROFILE) {
-                dropFragmentAtPosition(POSITION_PROFILE);
-            }
+            // Profile shares the account pager lifetime. Leaving the tab pauses it and masks the phone.
             if (pendingFolderId != null && currentPosition == positionChats() && dialogsActivity != null) {
                 dialogsActivity.scrollToFolder(pendingFolderId);
                 pendingFolderId = null;
@@ -887,6 +908,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     protected void onViewPagerTabAnimationUpdate(boolean manual) {
         final boolean isDragByGesture = !manual;
+        if (isDragByGesture && swipeOrigin < 0) swipeOrigin = viewPager.getCurrentPosition();
 
         if (tabsView != null) {
             final float position = viewPager.getPositionAnimated();
@@ -1271,6 +1293,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     public boolean onFragmentCreate() {
         destroyed = false;
         if (leftShortcut == 1) {
+            getMessagesController().getSavedMessagesController().warmCache();
             org.telegram.ui.ygram.SavedMessagesTab.readCachedTabs(getMessagesStorage(),
                     getUserConfig().getClientUserId(), counts -> {
                         if (!destroyed) savedTabCounts = counts;

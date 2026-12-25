@@ -238,18 +238,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (isForum) {
             glassDrawable.setRadius(dp(18.33f), dp(23), dp(23), dp(18.33f));
         } else {
-            glassDrawable.setRadius(dp(23));
+            glassDrawable.setRadius(dp(org.telegram.messenger.ygram.InterfaceStyle.material() ? 15 : 23));
         }
 
 
         glassDrawableBack = factory.create(this)
                 .setColorProvider(colorProvider)
-                .setRadius(dp(23))
+                .setRadius(dp(org.telegram.messenger.ygram.InterfaceStyle.material() ? 15 : 23))
                 .setPadding(dp(6));
 
         glassDrawableMenu = factory.create(this)
                 .setColorProvider(colorProvider)
-                .setRadius(dp(23))
+                .setRadius(dp(org.telegram.messenger.ygram.InterfaceStyle.material() ? 15 : 23))
                 .setPadding(dp(6));
 
         if (menu != null) {
@@ -300,7 +300,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (factory == null) {
             return null;
         }
-        return factory.create(owner).setColorProvider(glassColorProvider).setRadius(dp(23)).setPadding(dp(6));
+        return factory.create(owner).setColorProvider(glassColorProvider).setRadius(dp(org.telegram.messenger.ygram.InterfaceStyle.material() ? 15 : 23)).setPadding(dp(6));
     }
 
     @Override
@@ -667,7 +667,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             ThemeBind.textColor(titleTextView[i], Theme.key_actionBarDefaultTitle, resourcesProvider);
         }
         titleTextView[i].setEmojiColor(titleTextView[i].getTextColor());
-        titleTextView[i].setTypeface(AndroidUtilities.bold());
+        titleTextView[i].setTypeface(AndroidUtilities.heading());
         titleTextView[i].setDrawablePadding(dp(4));
         titleTextView[i].setPadding(0, dp(8), 0, dp(8));
         titleTextView[i].setRightDrawableTopPadding(-dp(1));

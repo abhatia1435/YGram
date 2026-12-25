@@ -3781,7 +3781,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 avatarRadius = dp(28);
             }
 
-            avatarImage.setRoundRadius(avatarRadius);
+            boolean groupShape = org.telegram.messenger.ygram.InterfaceStyle.material()
+                    && avatarRadius == dp(28) && (chat != null || user != null && user.self);
+            avatarImage.setRoundRadius(groupShape ? dp(17) : avatarRadius);
         }
         if (!isTopic && (getMeasuredWidth() != 0 || getMeasuredHeight() != 0)) {
             rebuildLayout = true;
@@ -4094,6 +4096,16 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
 
         float cornersRadius = dp(8) * cornerProgress;
+        if (org.telegram.messenger.ygram.InterfaceStyle.material()) {
+            cornersRadius = dp(18);
+            if (checkBox != null && checkBox.getProgress() > 0) {
+                int old = Theme.dialogs_tabletSeletedPaint.getColor();
+                Theme.dialogs_tabletSeletedPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), .18f * checkBox.getProgress()));
+                canvas.drawRoundRect(dp(6), dp(1), getWidth() - dp(6), getHeight() - dp(1),
+                        cornersRadius, cornersRadius, Theme.dialogs_tabletSeletedPaint);
+                Theme.dialogs_tabletSeletedPaint.setColor(old);
+            }
+        }
         if (isSelected) {
             rect.set(0, 0, getMeasuredWidth(), AndroidUtilities.lerp(getMeasuredHeight(), getCollapsedHeight(), rightFragmentOpenedProgress));
             rect.offset(0, -translateY + collapseOffset);

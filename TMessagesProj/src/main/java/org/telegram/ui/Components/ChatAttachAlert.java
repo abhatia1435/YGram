@@ -212,6 +212,8 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
     public static final int LAYOUT_TYPE_LINK = 15;
     public static final int LAYOUT_TYPE_RICH = 16;
     public static final int LAYOUT_TYPE_MONEY = 17;
+    private static final int ACTION_CAMERA = 18;
+    private boolean bottomCamera;
 
     private static final int ANIMATOR_ID_CAPTION_ABOVE = 0;
     private static final int ANIMATOR_ID_CAPTION_VISIBLE = 1;
@@ -2486,7 +2488,9 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
         };
         selectedTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
 
-        layouts[0] = photoLayout = new ChatAttachAlertPhotoLayout(this, context, forceDarkTheme, needCamera, resourcesProvider);
+        bottomCamera = needCamera && baseFragment instanceof ChatActivity
+                && org.telegram.messenger.ygram.YGramOption.HIDE_CAMERA_TILE.enabled();
+        layouts[0] = photoLayout = new ChatAttachAlertPhotoLayout(this, context, forceDarkTheme, needCamera && !bottomCamera, resourcesProvider);
         photoLayout.setTranslationX(0);
         currentAttachLayout = photoLayout;
         selectedId = 1;
@@ -2706,6 +2710,13 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                         showLayout(restrictedLayout = new ChatAttachRestrictedLayout(1, this, getContext(), resourcesProvider));
                     }
                     showLayout(photoLayout);
+                } else if (num == ACTION_CAMERA) {
+                    // The in-grid camera needs a live tile for its animation. Use Telegram's
+                    // external photo action when the tile is hidden, including permission handling.
+                    if (bottomCamera && photosEnabled && delegate != null && activity != null) {
+                        delegate.didPressedButton(0, false, true, 0, 0, 0, isCaptionAbove(), false, 0);
+                    }
+                    return;
                 } else if (num == LAYOUT_TYPE_MONEY) {
                     if (gramLayout == null && baseFragment instanceof ChatActivity) {
                         final TLRPC.User recipient = ((ChatActivity) baseFragment).getCurrentUser();
@@ -8324,6 +8335,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
 
         private Context mContext;
         private int galleryButton;
+        private int cameraButton = -1;
 
         private int attachBotsStartRow;
         private int attachBotsEndRow;
@@ -8363,6 +8375,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                 final TLRPC.User user = index >= 0 && index < inlineBots.size() ? MessagesController.getInstance(currentAccount).getUser(inlineBots.get(index).peer.user_id) : null;
                 return user != null ? org.telegram.messenger.ContactsController.formatName(user.first_name, user.last_name) : "";
             }
+            if (position == cameraButton) return getString(R.string.VoipCamera);
             if (position == galleryButton) return getString(R.string.ChatGallery);
             if (position == moneyButton) return getString(R.string.WalletAttachMoney);
             if (position == documentButton) return getString(R.string.ChatDocument);
@@ -8449,6 +8462,9 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                         attachButton.setTextAndIcon(1, getString(R.string.ChatGallery), GlassTabView.TabAnimation.GALLERY);
                         attachButton.setTag(1);
                         err = !checkPhotoAndCameraPermission(mContext);
+                    } else if (position == cameraButton) {
+                        attachButton.setTextAndIcon(ACTION_CAMERA, getString(R.string.VoipCamera), GlassTabView.TabAnimation.CAMERA);
+                        attachButton.setTag(ACTION_CAMERA);
                     } else if (position == moneyButton) {
                         attachButton.setTextAndIcon(LAYOUT_TYPE_MONEY, getString(R.string.WalletAttachMoney), GlassTabView.TabAnimation.GRAM);
                         attachButton.setTag(LAYOUT_TYPE_MONEY);
@@ -8546,6 +8562,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
         public void notifyDataSetChanged() {
             buttonsCount = 0;
             galleryButton = -1;
+            cameraButton = -1;
             documentButton = -1;
             moneyButton = -1;
             musicButton = -1;
@@ -8609,6 +8626,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                 TLRPC.Chat chat = baseFragment instanceof ChatActivity ? ((ChatActivity) baseFragment).getCurrentChat() : null;
                 final boolean paidUser = user != null && ((ChatActivity) baseFragment).getMessagesController().getSendPaidMessagesStars(user.id) > 0;
                 galleryButton = buttonsCount++;
+                if (bottomCamera && photosEnabled) cameraButton = buttonsCount++;
                 documentButton = buttonsCount++;
                 if (MessagesController.getInstance(currentAccount).config.walletAvailable.get() && ((ChatActivity) baseFragment).getChatMode() == ChatActivity.MODE_DEFAULT && isMoneyTabRecipient(user)) {
                     moneyButton = buttonsCount++;

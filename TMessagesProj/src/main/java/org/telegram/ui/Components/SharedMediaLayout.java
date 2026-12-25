@@ -2890,7 +2890,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     if (view instanceof SharedPhotoVideoCell2) {
                         SharedPhotoVideoCell2 cell = (SharedPhotoVideoCell2) view;
                         final int position = mediaPage.animationSupportingListView.getChildAdapterPosition(cell), spanCount = mediaPage.animationSupportingLayoutManager.getSpanCount();
-                        cell.isTop = position < spanCount;
+                        cell.isTop = position >= 0 && position < spanCount;
+                        cell.isBottom = position >= 0 && position / spanCount == (state.getItemCount() - 1) / spanCount;
                         cell.isFirst = position % spanCount == 0;
                         cell.isLast = position % spanCount == spanCount - 1;
                         outRect.left = 0;
@@ -2923,7 +2924,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     } else if (view instanceof SharedPhotoVideoCell2) {
                         SharedPhotoVideoCell2 cell = (SharedPhotoVideoCell2) view;
                         final int position = mediaPage.listView.getChildAdapterPosition(cell), spanCount = mediaPage.layoutManager.getSpanCount();
-                        cell.isTop = position < spanCount;
+                        cell.isTop = position >= 0 && position < spanCount;
+                        cell.isBottom = position >= 0 && position / spanCount == (state.getItemCount() - 1) / spanCount;
                         cell.isFirst = position % spanCount == 0;
                         cell.isLast = position % spanCount == spanCount - 1;
                         outRect.left = 0;
@@ -12185,6 +12187,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
      * background of the page itself (the sections draw it when the list has them), otherwise nothing.
      */
     private void updatePageBackground(MediaPage page) {
+        boolean pollWallpaper = page.selectedType == TAB_POLL
+                && !(profileActivity instanceof org.telegram.ui.ygram.SavedMessagesTab)
+                && !org.telegram.messenger.ygram.InterfaceStyle.material();
         final boolean sections = page.listView.hasSections();
         if (pagesBackground != null) {
             // the page's gray going out over the host's background, the cards from the host
@@ -12200,9 +12205,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             if (sections) {
                 page.listView.setSectionsDrawBackground(pagesFullscreen);
             }
-            page.setDrawPageBackground(pagesFullscreen && !sections && page.selectedType != TAB_POLL);
+            page.setDrawPageBackground(pagesFullscreen && !sections && !pollWallpaper);
         }
-        if (page.selectedType == TAB_POLL) {
+        if (pollWallpaper) {
             final Drawable wallpaper = PreviewView.getBackgroundDrawable(
                 page.wallpaper != null ? page.wallpaper : page.getBackground(),
                 profileActivity.getCurrentAccount(),

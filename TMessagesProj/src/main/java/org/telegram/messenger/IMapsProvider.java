@@ -57,6 +57,7 @@ public interface IMapsProvider {
     }
 
     interface IMapView {
+        default boolean hasMap() { return true; }
         View getView();
         void getMapAsync(Consumer<IMap> callback);
         void onResume();

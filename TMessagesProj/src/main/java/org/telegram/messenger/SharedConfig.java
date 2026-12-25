@@ -9,6 +9,7 @@
 package org.telegram.messenger;
 
 import org.telegram.messenger.ygram.YGramOption;
+import org.telegram.messenger.ygram.InterfaceStyle;
 
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -372,6 +373,7 @@ public class SharedConfig {
             -1853602818 // SDM439
     };
 
+    public static int ygramGifStep = 4;
     public static int ygramStickerStep = 4;
 
     static {
@@ -599,9 +601,16 @@ public class SharedConfig {
             preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
             YGramOption.setAvailable(ApplicationLoader.applicationContext.getResources().getBoolean(R.bool.ygram_branding));
             if (YGramOption.available()) {
+                InterfaceStyle.load(preferences.getString(InterfaceStyle.KEY, null));
+                ygramGifStep = Math.max(0, Math.min(5, preferences.getInt("ygram_gif_step", 4)));
                 ygramStickerStep = Math.max(0, Math.min(5, preferences.getInt("ygram_sticker_step", 4)));
                 for (YGramOption option : YGramOption.values()) {
-                    boolean preview = option == YGramOption.ACTIVITY || option == YGramOption.STARRED || option == YGramOption.TIMED_PHOTOS;
+                    if (option == YGramOption.FLAT) {
+                        InterfaceStyle style = InterfaceStyle.current();
+                        option.set(preferences.getBoolean(style.flatKey(), style.flatDefault()));
+                        continue;
+                    }
+                    boolean preview = option == YGramOption.STARRED || option == YGramOption.TIMED_PHOTOS;
                     option.set(preferences.getBoolean(option.key, preview
                             ? ApplicationLoader.applicationContext.getPackageName().endsWith(".beta") : option.defaultValue));
                 }
@@ -1282,6 +1291,11 @@ public class SharedConfig {
         editor.apply();
     }
 
+    public static void setGifStep(int value) {
+        ygramGifStep = Math.max(0, Math.min(5, value));
+        MessagesController.getGlobalMainSettings().edit().putInt("ygram_gif_step", ygramGifStep).apply();
+    }
+
     public static void setStickerStep(int value) {
         ygramStickerStep = Math.max(0, Math.min(5, value));
         MessagesController.getGlobalMainSettings().edit().putInt("ygram_sticker_step", ygramStickerStep).apply();
@@ -1290,7 +1304,7 @@ public class SharedConfig {
     public static boolean toggleYGramOption(YGramOption option) {
         boolean value = !option.enabled();
         option.set(value);
-        MessagesController.getGlobalMainSettings().edit().putBoolean(option.key, value).apply();
+        MessagesController.getGlobalMainSettings().edit().putBoolean(option == YGramOption.FLAT ? InterfaceStyle.current().flatKey() : option.key, value).apply();
         return value;
     }
 

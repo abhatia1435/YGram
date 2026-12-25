@@ -8,6 +8,62 @@
         tools:replace="android:label,android:icon,android:roundIcon,android:allowBackup">
         <meta-data android:name="com.google.android.maps.v2.API_KEY" tools:node="remove" />
         <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
+        <activity android:name="org.telegram.ui.LaunchActivity" />
+        <activity-alias android:name="org.telegram.messenger.YGramRedIcon"
+            android:enabled="false" android:exported="true"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@drawable/ygram_icon_red" android:roundIcon="@drawable/ygram_icon_red">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name="org.telegram.messenger.YGramYellowIcon"
+            android:enabled="false" android:exported="true"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@drawable/ygram_icon_yellow" android:roundIcon="@drawable/ygram_icon_yellow">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name="org.telegram.messenger.YGramGreenIcon"
+            android:enabled="false" android:exported="true"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@drawable/ygram_icon_green" android:roundIcon="@drawable/ygram_icon_green">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name="org.telegram.messenger.YGramBlackIcon"
+            android:enabled="false" android:exported="true"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@drawable/ygram_icon_black" android:roundIcon="@drawable/ygram_icon_black">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias android:name="org.telegram.messenger.YGramPurpleIcon"
+            android:enabled="false" android:exported="true"
+            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:icon="@drawable/ygram_icon_purple" android:roundIcon="@drawable/ygram_icon_purple">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.MULTIWINDOW_LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity-alias>
         <activity-alias android:name="org.telegram.messenger.VintageIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
             android:icon="@drawable/ygram_icon_vintage" android:roundIcon="@drawable/ygram_icon_vintage"

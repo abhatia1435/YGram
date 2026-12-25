@@ -54,9 +54,9 @@ if ($factory.Contains('new ChatActivity(') -or $saved.Contains('ChatActivityEnte
     throw 'Check the embedded Saved reader, self-chat route, privacy and footer clearance.'
 }
 $menu = Get-Content -Raw "$ui/SettingsActivity.java"
-# Keep the redesign isolated on feat/material-3-expressive.
-if ((Test-Path "$ui/ygram/MaterialControls.java") -or $theme -match 'useSettingsStyle|YGramMaterial|YGramHaptics' -or
-    $settings -match 'YGramMaterial|YGramHaptics') {
+# Keep prototype widgets out of production. Only the shared style renderer should be active.
+if ((Test-Path "$ui/ygram/MaterialControls.java") -or $theme -match 'useSettingsStyle|YGramMaterial' -or
+    $settings -match 'YGramMaterial') {
     throw 'Material prototype found in the baseline build.'
 }
 $shortcut = Get-Content -Raw "$ui/ygram/ShortcutSheet.java"
@@ -94,6 +94,17 @@ $gif = Get-Content -Raw "$ui/ygram/GifSticker.java"
 $pack = Get-Content -Raw "$ui/ygram/wa/PackExport.java"
 $picker = Get-Content -Raw "$ui/ygram/StickerPackPicker.java"
 $cell = Get-Content -Raw "$ui/Cells/ChatMessageCell.java"
+# A full preview resolves a URL in ChatActivity. Holding an ordinary preview photo
+# must consume the press and enter the image route without leaving a pending tap.
+$photoHold = [regex]::Match($cell, '(?s)if \(YGramOption\.PREVIEW_HOLD\.enabled\(\).*?return true;').Value
+foreach ($guard in @('photoImage.isInsideImage(lastTouchX, lastTouchY)', 'ChatMessageLinkPreview.webPhoto(currentMessageObject)',
+        '!currentMessageObject.isSponsored()', '!currentMessageObject.hasMediaSpoilers()', '!currentMessageObject.isHiddenSensitive()',
+        'instantPressed = false;', 'imagePressed = false;', 'delegate.didPressImage(this, lastTouchX, lastTouchY, false);')) {
+    if (!$photoHold.Contains($guard)) { throw "Link photo hold regression in $guard" }
+}
+if ($photoHold.Contains('lastTouchY, true)') -or !$chat.Contains('if (fullPreview && message != null') -or
+        !$chat.Contains('openPhotoViewerForMessage(cell, message)')) { throw 'Recheck URL and image routing.' }
+
 $folders = Get-Content -Raw "$ui/Components/FilterTabsView.java"
 if (!$gif.Contains('NotificationCenter.fileLoaded') -or $gif.Contains('Thread.sleep') -or
     $gif.Contains('setPositiveButton') -or !$gif.Contains('ALERT_TYPE_SPINNER') -or
@@ -268,7 +279,25 @@ if ($alert -notmatch 'public void onDetachedFromWindow\(\)\s*\{[^}]*cancelWindow
     $alert -notmatch 'dimAnimator == animator && decor.isAttachedToWindow\(\) && decor.getParent\(\) != null') {
     throw 'A dim frame must never update a detached dialog during restart.'
 }
+$gifPack = Get-Content -Raw "$ui/ygram/GifPack.java"
+if (!$gifPack.Contains('setCurrentAccount(account)') -or !$gifPack.Contains('getDocumentVideoThumb(gif)') -or
+    !$gifPack.Contains('ImageLocation.getForDocument(thumb, gif)') -or !$gifPack.Contains('ImageLocation.getForDocument(stripped, gif)')) {
+    throw 'GIF previews must use the active account and retain still-image fallbacks.'
+}
+$png = Get-Content -Raw "$ui/ygram/StickerPng.java"
+if (!$gifPack.Contains('BatchPolicy.fits(') -or !$gifPack.Contains('BatchPolicy.canContinue(') -or
+    $gifPack.Contains('onStickerSelected(') -or !$gifPack.Contains('seen.add(gif.id)') -or
+    !$png.Contains('MediaColumns.IS_PENDING') -or !$png.Contains('resolver.delete(pending') -or
+    !$png.Contains('removeObserver(this, NotificationCenter.fileLoadFailed)') -or
+    !$bot.Contains('kick.revoke_history = false') -or !$bot.Contains('BatchPolicy.remove(') -or
+    !$bot.Contains('if (!ready(t))') -or !$export.Contains('ExportProgress.copyPercent(')) {
+    throw 'Check batch account, capacity, moderation and scoped file handling.'
+}
 $indexed = @{}
+if (!$settings.Contains('R.string.YGramSettings), null, getString(R.string.Settings), R.drawable.settings_ygram, () -> f.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_YGRAM))')) {
+    throw 'Missing direct search route to YGram Settings'
+}
+$indexed['YGramSettings'] = $true
 foreach ($line in $settings.Split([char]10)) {
     if ($line -notmatch 'new SearchResult\((\d+), .*?R.string.(YGram\w+)\), "(\w+)", getString\(R.string.(\w+)\)') {continue}
     $id = $Matches[1]
@@ -315,6 +344,23 @@ foreach ($v in $variants) {
     $legacy = ([xml](Get-Content -Raw "$res/drawable/$alias.xml")).'layer-list'.item
     if ($legacy[0].drawable -ne $icon.background.drawable -or $legacy[1].drawable -ne $mark) {throw "Legacy mismatch for $name"}
 }
+$manifest = [xml](Get-Content -Raw 'TMessagesProj_App/src/ygram/AndroidManifest.xml')
+foreach ($name in 'Red','Yellow','Green','Black','Purple') {
+    $alias = $manifest.manifest.application.'activity-alias' | Where-Object {$_.name -eq "org.telegram.messenger.YGram${name}Icon"}
+    $asset = 'ygram_icon_' + $name.ToLowerInvariant()
+    if (!$alias -or $alias.enabled -ne 'false' -or $alias.exported -ne 'true' -or
+        $alias.targetActivity -ne 'org.telegram.ui.LaunchActivity' -or $alias.icon -ne "@drawable/$asset" -or
+        $alias.roundIcon -ne $alias.icon -or !($alias.'intent-filter'.category.name -contains 'android.intent.category.LAUNCHER')) {
+        throw "Invalid launcher accent alias for $name"
+    }
+    $legacy = ([xml](Get-Content -Raw "$res/drawable/$asset.xml")).'layer-list'.item
+    $adaptive = ([xml](Get-Content -Raw "$res/drawable-v26/$asset.xml")).'adaptive-icon'
+    $bg = 'ygram_accent_' + $name.ToLowerInvariant()
+    if ($legacy[1].drawable -ne '@drawable/ygram_layered' -or $legacy[0].drawable -ne "@drawable/$bg" -or
+        $adaptive.foreground.drawable -ne '@drawable/ygram_foreground' -or $adaptive.background.drawable -ne $legacy[0].drawable -or
+        $adaptive.monochrome.drawable -ne '@drawable/ygram_foreground_solid' -or !$controller.Contains("R.drawable.$bg") -or
+        !$controller.Contains("YGram${name}Icon")) {throw "Accent mismatch for $name"}
+}
 $splash = ([xml](Get-Content -Raw "$res/drawable/tg_splash_320.xml")).vector
 $defaultY = ([xml](Get-Content -Raw "$res/drawable/ygram_layered.xml")).vector
 if ($splash.group.path.Count -ne $defaultY.path.Count) {throw 'Splash layer count changed'}
@@ -323,7 +369,34 @@ for ($i = 0; $i -lt $defaultY.path.Count; $i++) {
         if ($splash.group.path[$i].$attr -ne $defaultY.path[$i].$attr) {throw "Splash Y mismatch at layer $i ($attr)"}
     }
 }
-"Validated $($actionIds.Count) message actions, $($indexed.Count) search results, $($variants.Count) launcher mappings and splash geometry."
+"Validated $($actionIds.Count) message actions, $($indexed.Count) search results, $($variants.Count) base launcher mappings, 5 additional accents and splash geometry."
+
+# Alpha 3.1 consent, workload and foreground regressions.
+$guard = Get-Content -Raw "$ui/ygram/BatchGuard.java"
+$unban = Get-Content -Raw "$ui/ygram/UnbanSelection.java"
+$viewer = Get-Content -Raw "$ui/ContentPreviewViewer.java"
+$timer = Get-Content -Raw "$ui/ygram/PhotoTimer.java"
+if (!$bot.Contains('admin = true, full = false') -or !$bot.Contains('confirmation.redPositive()') -or !$bot.Contains('grouped.computeIfAbsent') -or
+    !$bot.Contains('guard.begin(plan.size())') -or !$unban.Contains('TL_channels_getParticipant') -or
+    !$unban.Contains('p.banned_rights.view_messages') -or !$guard.Contains('batch_wait_') -or
+    !$export.Contains('checkBudget(bytes)') -or !$export.Contains('guard.error(error)') -or
+    !$stars.Contains('queued.removeFirst()') -or !$timer.Contains('requestTimedPhotoDeletion')) {
+    throw 'Check moderation consent, account waits, fetch limits and timer acknowledgement.'
+}
+if (!$viewer.Contains('parentActivity.getString(org.telegram.ui.ygram.StickerPng.label') -or
+    !$png.Contains('MediaStore.Downloads') -or !$png.Contains('YGramSaveWebm') -or !$png.Contains('YGramSaveTgs') -or
+    !$pack.Contains('StickerPng.eligible') -or !$gifPack.Contains('TL_photoStrippedSize') -or
+    !$gifPack.Contains('GridView grid') -or !$theme.Contains('LauncherIconController.currentAccent() != null') -or
+    !$controller.Contains('applyPending()') -or $manifest.manifest.application.allowBackup -ne 'false') {
+    throw 'Check alternate sticker formats, GIF thumbnails, icon visibility and backup policy.'
+}
+foreach ($path in $defaultY.path) {
+    $rgb = $path.strokeColor.Substring($path.strokeColor.Length - 6)
+    if ($rgb.Substring(0,2) -ne $rgb.Substring(2,2) -or $rgb.Substring(2,2) -ne $rgb.Substring(4,2)) {
+        throw 'Default Y contains a fixed color cast'
+    }
+}
+'Validated security and UI source guards.'
 
 foreach ($label in @('YGramChanges', 'YGramDisclosure', 'YGramReport', 'YGramDiagnostics')) {
     if (!$indexed.ContainsKey($label)) {throw "Missing public release help row $label"}

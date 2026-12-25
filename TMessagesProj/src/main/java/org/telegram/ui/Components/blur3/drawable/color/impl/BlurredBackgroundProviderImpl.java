@@ -19,6 +19,13 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider
 
 public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider mainTabs(Theme.ResourcesProvider resourcesProvider) {
+        if (org.telegram.messenger.ygram.InterfaceStyle.material()) {
+            return new BlurredBackgroundProviderBuilder(resourcesProvider)
+                .setBackgroundColor((r, dark) -> Theme.getColor(Theme.key_glass_targetMainTabs, r))
+                .setShadowColor(0x20000000, 0x04FFFFFF)
+                .setShadowLayer(dpf2(2.667f), 0, dpf2(.85f))
+                .build();
+        }
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
                 final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
@@ -410,6 +417,7 @@ public class BlurredBackgroundProviderImpl {
     }
 
     public static int solveSrcColor(int bgColor, int outColor, float alpha) {
+        if (org.telegram.messenger.ygram.InterfaceStyle.material() && alpha > 0) return outColor | Color.BLACK;
         alpha = MathUtils.clamp(alpha, 0, 1);
 
         // Edge cases

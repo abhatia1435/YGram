@@ -113,7 +113,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
     float crossfadeToColumnsCount;
     float highlightProgress;
     public boolean isFirst, isLast;
-    public boolean isTop;
+    public boolean isTop, isBottom;
 
     private Drawable gradientDrawable;
     private boolean gradientDrawableLoading;
@@ -655,11 +655,14 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
             imageReceiver.setImageCoords(leftpadding + padPlus, padding + padPlus, imageWidth, imageHeight);
             blurImageReceiver.setImageCoords(leftpadding + padPlus, padding + padPlus, imageWidth, imageHeight);
         }
+        boolean rounded = org.telegram.messenger.ygram.InterfaceStyle.material();
+        int inner = dp(rounded ? 4 : 1);
+        int outer = dp(rounded ? 24 : 18);
         imageReceiver.setRoundRadius(
-            lerp(isFirst && isTop ? dp(18) : dp(1), dp(8), checkBoxProgress),
-            lerp(isLast  && isTop ? dp(18) : dp(1), dp(8), checkBoxProgress),
-            lerp(dp(1), dp(8), checkBoxProgress),
-            lerp(dp(1), dp(8), checkBoxProgress)
+            lerp(isFirst && isTop ? outer : inner, dp(8), checkBoxProgress),
+            lerp(isLast  && isTop ? outer : inner, dp(8), checkBoxProgress),
+            lerp(rounded && isBottom && isLast ? outer : inner, dp(8), checkBoxProgress),
+            lerp(rounded && isBottom && isFirst ? outer : inner, dp(8), checkBoxProgress)
         );
         if (check2) {
             canvas.save();

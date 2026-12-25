@@ -334,6 +334,16 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         float x = lerp(from.getX() + from.getWidth() / 2f, to.getX() + to.getWidth() / 2f, progress);
         float y = getHeight() / 2f - dp(8) * arc;
         float w = lerp(from.getWidth(), to.getWidth(), progress);
+        if (org.telegram.messenger.ygram.InterfaceStyle.material()) {
+            boolean fromProfile = from == getChildAt(getChildCount() - 1);
+            float profile = fromProfile ? 1f - progress : progress;
+            float radius = lerp(dp(14), h / 2f, profile) * (1f - .55f * arc);
+            float half = lerp(Math.min(dp(28), w * .42f), h / 2f, profile) * (1f - .55f * arc);
+            y = lerp(getPaddingTop() + dp(16), getHeight() / 2f, profile);
+            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), lerp(.19f, .09f, profile)));
+            canvas.drawRoundRect(x - half, y - radius, x + half, y + radius, radius, radius, selectorPaint);
+            return;
+        }
         float radius = h / 2 * (1f - .68f * arc);
         float half = lerp(w / 2f, radius, arc);
         selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), .09f + .12f * arc));
@@ -386,6 +396,14 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
                     }
                 }
             }
+            if (org.telegram.messenger.ygram.InterfaceStyle.material()) {
+                selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), .19f));
+                float half = Math.min(dp(28), getInterpolatedWidthByX(x, this) * .42f);
+                canvas.drawRoundRect(x - half, getPaddingTop() + dp(2), x + half,
+                        getPaddingTop() + dp(30), dp(14), dp(14), selectorPaint);
+                super.dispatchDraw(canvas);
+                return;
+            }
             final float sWidth = getInterpolatedWidthByX(x, this);
             final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
 
@@ -431,7 +449,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     {
         selectedTabPositionOffsetX.setSpring(new SpringForce(1)
             .setStiffness(SpringForce.STIFFNESS_MEDIUM)
-            .setDampingRatio(SpringForce.DAMPING_RATIO_LOW_BOUNCY));
+            .setDampingRatio(org.telegram.messenger.ygram.InterfaceStyle.material() ? .92f : SpringForce.DAMPING_RATIO_LOW_BOUNCY));
         scaleX.setSpring(new SpringForce(1f)
             .setStiffness(250)
             .setDampingRatio(0.25f));
@@ -440,7 +458,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
             .setDampingRatio(0.25f));
         selectedTabPositionX.setSpring(new SpringForce(1f)
             .setStiffness(SpringForce.STIFFNESS_MEDIUM)
-            .setDampingRatio(SpringForce.DAMPING_RATIO_LOW_BOUNCY));
+            .setDampingRatio(org.telegram.messenger.ygram.InterfaceStyle.material() ? .92f : SpringForce.DAMPING_RATIO_LOW_BOUNCY));
     }
 
     private float animatedLongSelectedViewCenterX;
@@ -510,9 +528,9 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     }
 
     private final BoolAnimator animatorIsScaled = new BoolAnimator(0, (a, factor, c, g) -> {
-        setScaleX(lerp(1, 1.019f, factor));
-        setScaleY(lerp(1, 1.019f, factor));
-    }, CubicBezierInterpolator.EASE_OUT_QUINT, 380);
+        setScaleX(lerp(1, org.telegram.messenger.ygram.InterfaceStyle.material() ? 1.008f : 1.019f, factor));
+        setScaleY(lerp(1, org.telegram.messenger.ygram.InterfaceStyle.material() ? 1.008f : 1.019f, factor));
+    }, CubicBezierInterpolator.EASE_OUT_QUINT, org.telegram.messenger.ygram.InterfaceStyle.material() ? 210 : 380);
 
     private final ClickHelper clickHelper = new ClickHelper(new ClickHelper.Delegate() {
         @Override
@@ -566,9 +584,14 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
             checkPivot(view, x, y);
             checkLongMove(x, y, false, true);
             isInLongPress = false;
-            AndroidUtilities.runOnUIThread(restoreDrawSelector, 450);
+            AndroidUtilities.runOnUIThread(restoreDrawSelector, org.telegram.messenger.ygram.InterfaceStyle.material() ? 0 : 450);
             if (lastLongSelectedView != null) {
-                lastLongSelectedView.performClick();
+                committingTabDrag = true;
+                try {
+                    lastLongSelectedView.performClick();
+                } finally {
+                    committingTabDrag = false;
+                }
             }
             lastLongSelectedView = null;
             invalidate();
@@ -580,7 +603,7 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
             checkPivot(view, x, y);
             checkLongMove(x, y, false, true);
             isInLongPress = false;
-            AndroidUtilities.runOnUIThread(restoreDrawSelector, 450);
+            AndroidUtilities.runOnUIThread(restoreDrawSelector, org.telegram.messenger.ygram.InterfaceStyle.material() ? 0 : 450);
             lastLongSelectedView = null;
             invalidate();
             longTouchEnd();
@@ -635,6 +658,14 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         }
     }
 
+
+    private boolean committingTabDrag;
+
+    boolean isStartingTabHold() { return isInLongPress && !committingTabDrag; }
+
+    boolean isCommittingTabDrag() {
+        return committingTabDrag;
+    }
 
     private void checkPivot(View view, float x, float y) {
         float w = view.getWidth();

@@ -5002,56 +5002,38 @@ public class MediaDataController extends BaseController {
         if (Build.VERSION.SDK_INT < 23) {
             return;
         }
-        int maxShortcuts = ShortcutManagerCompat.getMaxShortcutCountPerActivity(ApplicationLoader.applicationContext) - 2;
-        if (maxShortcuts <= 0) {
-            maxShortcuts = 5;
-        }
+        if (currentAccount != UserConfig.selectedAccount) return;
+        final long owner = getUserConfig().getClientUserId();
+        int maxShortcuts = Math.max(0, ShortcutManagerCompat.getMaxShortcutCountPerActivity(ApplicationLoader.applicationContext) - 1);
         ArrayList<TLRPC.TL_topPeer> hintsFinal = new ArrayList<>();
-        if (SharedConfig.passcodeHash.length() <= 0) {
-            for (int a = 0; a < hints.size(); a++) {
-                hintsFinal.add(hints.get(a));
-                if (hintsFinal.size() == maxShortcuts - 2) {
-                    break;
+        java.util.LinkedHashSet<Long> preferred = org.telegram.messenger.ygram.ShareTargets.read(currentAccount, true);
+        if (SharedConfig.passcodeHash.length() == 0 && owner != 0) {
+            if (SharedConfig.directShare) for (long id : preferred) {
+                if (hintsFinal.size() >= maxShortcuts) break;
+                if (id == owner || id == 0 || DialogObject.isEncryptedDialog(id)) continue;
+                if (id < 0) {
+                    TLRPC.Chat chat = getMessagesController().getChat(-id);
+                    if (chat == null || ChatObject.isNotInChat(chat) || !ChatObject.canWriteToChat(chat)) continue;
                 }
+                TLRPC.TL_topPeer hint = new TLRPC.TL_topPeer();
+                hint.peer = getMessagesController().getPeer(id);
+                if (hint.peer != null) hintsFinal.add(hint);
+            }
+            if (!SharedConfig.directShare || preferred.isEmpty()) {
+                for (int a = 0; a < hints.size() && hintsFinal.size() < maxShortcuts; a++) hintsFinal.add(hints.get(a));
             }
         }
-        boolean recreateShortcuts = Build.VERSION.SDK_INT >= 30;
+        // Replace in one operation. Removing everything first loses ranking and can
+        // leave the chooser empty if the next app shortcut write is throttled.
+        final boolean publishToChooser = SharedConfig.directShare;
+        final boolean locked = !SharedConfig.passcodeHash.isEmpty();
         Utilities.globalQueue.postRunnable(() -> {
             try {
+                if (currentAccount != UserConfig.selectedAccount || owner != getUserConfig().getClientUserId()
+                        || (!hintsFinal.isEmpty() && !SharedConfig.passcodeHash.isEmpty())) return;
                 if (SharedConfig.directShareHash == null) {
                     SharedConfig.directShareHash = UUID.randomUUID().toString();
                     ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE).edit().putString("directShareHash2", SharedConfig.directShareHash).commit();
-                }
-
-                ArrayList<String> shortcutsToUpdate = new ArrayList<>();
-                ArrayList<String> newShortcutsIds = new ArrayList<>();
-                ArrayList<String> shortcutsToDelete = new ArrayList<>();
-
-                if (recreateShortcuts) {
-                    ShortcutManagerCompat.removeAllDynamicShortcuts(ApplicationLoader.applicationContext);
-                } else {
-                    List<ShortcutInfoCompat> currentShortcuts = ShortcutManagerCompat.getDynamicShortcuts(ApplicationLoader.applicationContext);
-                    if (currentShortcuts != null && !currentShortcuts.isEmpty()) {
-                        newShortcutsIds.add("compose");
-                        for (int a = 0; a < hintsFinal.size(); a++) {
-                            TLRPC.TL_topPeer hint = hintsFinal.get(a);
-                            newShortcutsIds.add("did3_" + MessageObject.getPeerId(hint.peer));
-                        }
-                        for (int a = 0; a < currentShortcuts.size(); a++) {
-                            String id = currentShortcuts.get(a).getId();
-                            if (!newShortcutsIds.remove(id)) {
-                                shortcutsToDelete.add(id);
-                            }
-                            shortcutsToUpdate.add(id);
-                        }
-                        if (newShortcutsIds.isEmpty() && shortcutsToDelete.isEmpty()) {
-                            return;
-                        }
-                    }
-
-                    if (!shortcutsToDelete.isEmpty()) {
-                        ShortcutManagerCompat.removeDynamicShortcuts(ApplicationLoader.applicationContext, shortcutsToDelete);
-                    }
                 }
 
                 Intent intent = new Intent(ApplicationLoader.applicationContext, LaunchActivity.class);
@@ -5064,18 +5046,7 @@ public class MediaDataController extends BaseController {
                         .setRank(0)
                         .setIntent(intent)
                         .build();
-                if (recreateShortcuts) {
-                    ShortcutManagerCompat.pushDynamicShortcut(ApplicationLoader.applicationContext, shortcut);
-                } else {
-                    arrayList.add(shortcut);
-                    if (shortcutsToUpdate.contains("compose")) {
-                        ShortcutManagerCompat.updateShortcuts(ApplicationLoader.applicationContext, arrayList);
-                    } else {
-                        ShortcutManagerCompat.addDynamicShortcuts(ApplicationLoader.applicationContext, arrayList);
-                    }
-                    arrayList.clear();
-                }
-
+                arrayList.add(shortcut);
 
                 HashSet<String> category = new HashSet<>(1);
                 category.add(SHORTCUT_CATEGORY);
@@ -5152,7 +5123,7 @@ public class MediaDataController extends BaseController {
                         }
                     }
 
-                    String id = "did3_" + peerId;
+                    String id = "did3_" + currentAccount + "_" + peerId;
                     if (TextUtils.isEmpty(name)) {
                         name = " ";
                     }
@@ -5161,8 +5132,9 @@ public class MediaDataController extends BaseController {
                             .setLongLabel(name)
                             .setRank(1 + a)
                             .setIntent(shortcutIntent);
-                    if (SharedConfig.directShare) {
-                        builder.setCategories(category);
+                    if (publishToChooser) {
+                        builder.setLongLived(true).setCategories(category)
+                                .setPerson(new androidx.core.app.Person.Builder().setName(name).setKey(id).build());
                     }
                     if (bitmap != null) {
                         builder.setIcon(IconCompat.createWithBitmap(bitmap));
@@ -5170,20 +5142,29 @@ public class MediaDataController extends BaseController {
                         builder.setIcon(IconCompat.createWithResource(ApplicationLoader.applicationContext, R.drawable.shortcut_user));
                     }
 
-                    if (recreateShortcuts) {
-                        ShortcutManagerCompat.pushDynamicShortcut(ApplicationLoader.applicationContext, builder.build());
-                    } else {
-                        arrayList.add(builder.build());
-                        if (shortcutsToUpdate.contains(id)) {
-                            ShortcutManagerCompat.updateShortcuts(ApplicationLoader.applicationContext, arrayList);
-                        } else {
-                            ShortcutManagerCompat.addDynamicShortcuts(ApplicationLoader.applicationContext, arrayList);
-                        }
-                        arrayList.clear();
-                    }
+                    arrayList.add(builder.build());
                 }
-            } catch (Throwable ignore) {
-
+                if (currentAccount != UserConfig.selectedAccount || owner != getUserConfig().getClientUserId()
+                        || publishToChooser != SharedConfig.directShare || locked != !SharedConfig.passcodeHash.isEmpty()
+                        || !preferred.equals(org.telegram.messenger.ygram.ShareTargets.read(currentAccount, true))) return;
+                Context context = ApplicationLoader.applicationContext;
+                if (Build.VERSION.SDK_INT >= 30) {
+                    java.util.HashSet<String> live = new java.util.HashSet<>();
+                    if (publishToChooser) for (ShortcutInfoCompat entry : arrayList) live.add(entry.getId());
+                    ArrayList<String> retired = new ArrayList<>();
+                    for (ShortcutInfoCompat entry : ShortcutManagerCompat.getDynamicShortcuts(context)) {
+                        if (entry.getId().startsWith("did3_") && !live.contains(entry.getId())) retired.add(entry.getId());
+                    }
+                    if (!retired.isEmpty()) ShortcutManagerCompat.removeLongLivedShortcuts(context, retired);
+                }
+                if (!ShortcutManagerCompat.setDynamicShortcuts(context, arrayList) && !preferred.isEmpty()) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (currentAccount == UserConfig.selectedAccount && owner == getUserConfig().getClientUserId())
+                            android.widget.Toast.makeText(context, R.string.YGramShareDelayed, android.widget.Toast.LENGTH_SHORT).show();
+                    });
+                }
+            } catch (RuntimeException failure) {
+                FileLog.e(failure);
             }
         });
     }

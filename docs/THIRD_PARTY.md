@@ -19,3 +19,8 @@ Alpha.5 uses Telegram Android's existing settings cells, call confirmation dialo
 | Other native and Java dependencies | [.gitmodules](../.gitmodules), Gradle declarations and component-local LICENSE/COPYING/NOTICE files |
 
 Before distribution audit the actual bundled binaries, build flags, notices, artwork and source obligations. Before importing another fork's code record the source revision, changed files, license compatibility and credit here. Preserve [Telegram API terms](https://core.telegram.org/api/terms) and the unofficial-client disclosure.
+
+## Interface styles
+
+- [Google Sans Flex](../TMessagesProj/src/main/assets/fonts/GoogleSansFlex-OFL.txt) is distributed under the SIL Open Font License. See [trademark information](../TMessagesProj/src/main/assets/fonts/GoogleSansFlex-TRADEMARKS.md).
+- Material controls reference [Material Components for Android](https://github.com/material-components/material-components-android).

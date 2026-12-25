@@ -326,6 +326,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
         backgroundColor = colorProvider.getBackgroundColor();
         shadowColor = colorProvider.getShadowColor();
+        if (org.telegram.messenger.ygram.InterfaceStyle.material()) shadowColor = Theme.multAlpha(shadowColor, .28f);
         strokeColorTop = colorProvider.getStrokeColorTop();
         strokeColorBottom = colorProvider.getStrokeColorBottom();
         // the outline and the shadow may follow the theme too (e.g. compact mode's glass)
@@ -746,7 +747,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     private GlassSource pickSource() {
-        if (!getGlassSettings().isBlurEnabled) {
+        if (org.telegram.messenger.ygram.InterfaceStyle.material() || !getGlassSettings().isBlurEnabled) {
             return staticSource;
         }
         return isLiquidGlassEffectEnabled() ? glassSource : frostedSource;
@@ -830,7 +831,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             impl = directImpl(drawn);
         }
         impl.draw(canvas, drawn);
-        drawRim(canvas, getAlpha() / 255f);
+        if (!org.telegram.messenger.ygram.InterfaceStyle.material()) drawRim(canvas, getAlpha() / 255f);
     }
 
     private static GlassSource softwareSource(GlassSource source) {

@@ -239,8 +239,12 @@ public class Switch extends View implements Theme.Colorable {
     }
 
     private void animateToCheckedState(boolean newCheckedState) {
+        cancelCheckAnimator();
         checkAnimator = ObjectAnimator.ofFloat(this, "progress", newCheckedState ? 1 : 0);
-        checkAnimator.setDuration(200);
+        checkAnimator.setDuration(materialTrack ? 180 : 200);
+        if (materialTrack) {
+            checkAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
+        }
         checkAnimator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
@@ -330,6 +334,19 @@ public class Switch extends View implements Theme.Colorable {
         return iconDrawable != null;
     }
 
+
+    private final Paint stateMark = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private boolean materialTrack = org.telegram.messenger.ygram.InterfaceStyle.material();
+
+    public static int trackWidthDp() {
+        return org.telegram.messenger.ygram.InterfaceStyle.material() ? 52 :
+                37;
+    }
+    public void setMaterialTrack(boolean enabled) {
+        materialTrack = enabled;
+        invalidate();
+    }
+
     public boolean isChecked() {
         return isChecked;
     }
@@ -382,11 +399,19 @@ public class Switch extends View implements Theme.Colorable {
             return;
         }
 
-        int width = AndroidUtilities.dp(31);
-        int thumb = AndroidUtilities.dp(20);
+        // Some legacy dialogs supply a fixed 37 x 20 slot. Keep the same shape and marks
+        // there without changing the surrounding row or letting the thumb clip.
+        float fit = materialTrack ? Math.min(1f, Math.min(getWidth() / AndroidUtilities.dpf2(52),
+                getHeight() / AndroidUtilities.dpf2(32))) : 1f;
+        if (fit < 1f) {
+            canvas.save();
+            canvas.scale(fit, fit, getWidth() * .5f, getHeight() * .5f);
+        }
+        int width = AndroidUtilities.dp(materialTrack ? 52 : 31);
         int x = (getMeasuredWidth() - width) / 2;
-        float y = (getMeasuredHeight() - AndroidUtilities.dpf2(14)) / 2;
-        int tx = x + AndroidUtilities.dp(7) + (int) (AndroidUtilities.dp(17) * progress);
+        float height = AndroidUtilities.dpf2(materialTrack ? 32 : 14);
+        float y = (getMeasuredHeight() - height) / 2;
+        int tx = x + AndroidUtilities.dp(materialTrack ? 16 : 7) + (int) (AndroidUtilities.dp(materialTrack ? 20 : 17) * progress);
         int ty = getMeasuredHeight() / 2;
 
 
@@ -428,6 +453,10 @@ public class Switch extends View implements Theme.Colorable {
             }
 
             color1 = processColor(Theme.getColor(trackColorKey, resourcesProvider));
+            if (materialTrack) {
+                color1 = androidx.core.graphics.ColorUtils.blendARGB(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider),
+                        Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), .11f);
+            }
             color2 = processColor(Theme.getColor(trackCheckedColorKey, resourcesProvider));
             if (a == 0 && iconDrawable != null && lastIconColor != (isChecked ? color2 : color1)) {
                 iconDrawable.setColorFilter(new PorterDuffColorFilter(lastIconColor = (isChecked ? color2 : color1), PorterDuff.Mode.MULTIPLY));
@@ -450,9 +479,19 @@ public class Switch extends View implements Theme.Colorable {
             paint.setColor(color);
             paint2.setColor(color);
 
-            rectF.set(x, y, x + width, y + AndroidUtilities.dpf2(14));
-            canvasToDraw.drawRoundRect(rectF, AndroidUtilities.dpf2(7), AndroidUtilities.dpf2(7), paint);
-            canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dpf2(10), paint);
+            rectF.set(x, y, x + width, y + height);
+            canvasToDraw.drawRoundRect(rectF, height / 2, height / 2, paint);
+            if (materialTrack && colorProgress < 1) {
+                int old = paint.getColor();
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(AndroidUtilities.dpf2(1.5f));
+                paint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider), 1 - colorProgress));
+                rectF.inset(paint.getStrokeWidth() / 2, paint.getStrokeWidth() / 2);
+                canvasToDraw.drawRoundRect(rectF, height / 2, height / 2, paint);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(old);
+            }
+            if (!materialTrack) canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dpf2(10), paint);
 
             if (a == 0 && rippleDrawable != null) {
                 rippleDrawable.setBounds(tx - AndroidUtilities.dp(18), ty - AndroidUtilities.dp(18), tx + AndroidUtilities.dp(18), ty + AndroidUtilities.dp(18));
@@ -482,7 +521,7 @@ public class Switch extends View implements Theme.Colorable {
                 colorProgress = progress;
             }
 
-            color1 = Theme.getColor(thumbColorKey, resourcesProvider);
+            color1 = Theme.getColor(materialTrack ? Theme.key_windowBackgroundWhiteGrayText : thumbColorKey, resourcesProvider);
             color2 = processColor(Theme.getColor(thumbCheckedColorKey, resourcesProvider));
             r1 = Color.red(color1);
             r2 = Color.red(color2);
@@ -499,7 +538,25 @@ public class Switch extends View implements Theme.Colorable {
             alpha = (int) (a1 + (a2 - a1) * colorProgress);
             paint.setColor(((alpha & 0xff) << 24) | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (blue & 0xff));
 
-            canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dp(8), paint);
+            if (materialTrack) {
+                int surface = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+                int ink = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
+                paint.setColor(androidx.core.graphics.ColorUtils.blendARGB(
+                        androidx.core.graphics.ColorUtils.blendARGB(surface, ink, .66f), color2, colorProgress));
+            }
+            canvasToDraw.drawCircle(tx, ty, AndroidUtilities.dpf2(materialTrack ? 10 + 2 * progress : 8), paint);
+            if (materialTrack && iconDrawable == null && drawIconType == 0 && iconAnimator == null) {
+                float unit = AndroidUtilities.dpf2(1);
+                float t = progress;
+                stateMark.setColor(androidx.core.graphics.ColorUtils.blendARGB(
+                        Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider),
+                        Theme.getColor(trackCheckedColorKey, resourcesProvider), t));
+                stateMark.setStrokeWidth(2 * unit);
+                stateMark.setStrokeCap(Paint.Cap.ROUND);
+                float elbowX = tx - 1.5f * t * unit, elbowY = ty + 3 * t * unit;
+                canvasToDraw.drawLine(tx - 5 * unit, ty, elbowX, elbowY, stateMark);
+                canvasToDraw.drawLine(elbowX, elbowY, tx + 5 * unit, ty - 3.5f * t * unit, stateMark);
+            }
 
             if (a == 0) {
                 if (iconDrawable != null) {
@@ -556,6 +613,7 @@ public class Switch extends View implements Theme.Colorable {
         if (overrideColorProgress != 0) {
             canvas.drawBitmap(overlayBitmap[1], 0, 0, null);
         }
+        if (fit < 1f) canvas.restore();
     }
 
     @Override

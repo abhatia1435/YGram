@@ -223,7 +223,7 @@ public class SharedLinkCell extends FrameLayout implements Theme.Colorable {
 
         setWillNotDraw(false);
         linkImageView = new ImageReceiver(this);
-        linkImageView.setRoundRadius(dp(8));
+        linkImageView.setRoundRadius(dp(org.telegram.messenger.ygram.InterfaceStyle.material() ? 16 : 8));
         letterDrawable = new LetterDrawable(resourcesProvider, LetterDrawable.STYLE_DEFAULT);
 
         checkBox = new CheckBox2(context, 21, resourcesProvider);

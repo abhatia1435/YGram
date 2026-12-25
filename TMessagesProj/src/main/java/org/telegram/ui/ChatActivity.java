@@ -2015,7 +2015,15 @@ public class ChatActivity extends BaseFragment implements
             } else {
                 return;
             }
-            if (messageObject.isSecret() || !messageObject.canSetReaction() || messageObject.isExpiredStory() || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
+            if (messageObject != null && messageObject.isOutOwner() && messageObject.getId() > 0
+                    && org.telegram.messenger.ygram.YGramOption.OUTGOING_REPLY.enabled()
+                    && view instanceof ChatMessageCell && !messageObject.isSecret() && !messageObject.isExpiredStory()
+                    && chatActivityEnterView != null && chatActivityEnterView.getVisibility() == View.VISIBLE
+                    && !actionBar.isActionModeShowed() && !ChatObject.isChannelAndNotMegaGroup(currentChat)) {
+                showFieldPanelForReply(messageObject);
+                return;
+            }
+            if (messageObject == null || messageObject.isSecret() || !messageObject.canSetReaction() || messageObject.isExpiredStory() || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
                 return;
             }
             if (!(currentChat == null || ChatObject.isChannelAndNotMegaGroup(currentChat) || ChatObject.canUserDoAction(currentChat, ChatObject.ACTION_SEND_REACTIONS))) {
@@ -4123,7 +4131,7 @@ public class ChatActivity extends BaseFragment implements
                         chatExport = new org.telegram.ui.ygram.ChatExport(ChatActivity.this, isTopic ? (int) getTopicId() : 0);
                         chatExport.show(YGRAM_EXPORT_DESTINATION);
                     } else {
-                        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider()).setBlurredBackground(false).setDimAlpha(.18f)
                                 .setTitle(getParentActivity().getString(R.string.YGramExportChat))
                                 .setMessage(getParentActivity().getString(R.string.YGramExportBlocked))
                                 .setPositiveButton(LocaleController.getString(R.string.OK), null).create());
@@ -4520,9 +4528,6 @@ public class ChatActivity extends BaseFragment implements
             if (searchItem != null) {
                 headerItem.lazilyAddSubItem(search, R.drawable.msg_search, LocaleController.getString(R.string.Search));
             }
-            if (chatMode == MODE_DEFAULT && YGramOption.available() && currentEncryptedChat == null) {
-                headerItem.lazilyAddSubItem(YGRAM_EXPORT, R.drawable.msg_download, context.getString(R.string.YGramExportChat));
-            }
             if (ChatObject.isBoostSupported(currentChat) && (getUserConfig().isPremium() || ChatObject.isBoosted(chatInfo) || ChatObject.hasAdminRights(currentChat))) {
                 RLottieDrawable drawable = new RLottieDrawable(R.raw.boosts, dp(24), dp(24));
                 headerItem.lazilyAddSubItem(boost_group, drawable, LocaleController.getString(ChatObject.isChannelAndNotMegaGroup(currentChat) ? R.string.BoostingBoostChannelMenu : R.string.BoostingBoostGroupMenu));
@@ -4619,6 +4624,26 @@ public class ChatActivity extends BaseFragment implements
         if (currentChat != null && forumTopic != null && chatMode == 0) {
             closeTopicItem = headerItem.lazilyAddSubItem(topic_close, R.drawable.msg_topic_close, LocaleController.getString(R.string.CloseTopic));
             closeTopicItem.setVisibility(currentChat != null && ChatObject.canManageTopic(currentAccount, currentChat, forumTopic) && forumTopic != null && !forumTopic.closed ? View.VISIBLE : View.GONE);
+        }
+        if (headerItem != null && chatMode == MODE_DEFAULT && YGramOption.available() && currentEncryptedChat == null) {
+            headerItem.lazilyAddSubItem(YGRAM_EXPORT, R.drawable.msg_download, context.getString(R.string.YGramExportChat));
+            headerItem.lazilyAddSwipeBackItem(R.drawable.ic_ab_other, null, context.getString(R.string.YGramMore), () -> {
+                ActionBarPopupWindow.ActionBarPopupWindowLayout panel =
+                        new ActionBarPopupWindow.ActionBarPopupWindowLayout(context, 0, themeDelegate);
+                ActionBarMenuItem.addItem(panel, R.drawable.msg_arrow_back, getString(R.string.Back), false, themeDelegate)
+                        .setOnClickListener(v -> headerItem.getPopupLayout().getSwipeBack().closeForeground());
+                ActionBarMenuItem.addItem(panel, R.drawable.msg_calendar, getString(R.string.JumpToDate), false, themeDelegate)
+                        .setOnClickListener(v -> {
+                            headerItem.toggleSubMenu();
+                            showYGramCalendar(true);
+                        });
+                ActionBarMenuItem.addItem(panel, R.drawable.settings_ygram, context.getString(R.string.YGramSettings), false, themeDelegate)
+                        .setOnClickListener(v -> {
+                            headerItem.toggleSubMenu();
+                            presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_YGRAM));
+                        });
+                return panel;
+            });
         }
         menu.setVisibility(inMenuMode ? View.GONE : View.VISIBLE);
 
@@ -7098,6 +7123,16 @@ public class ChatActivity extends BaseFragment implements
                         updateVisibleRows();
                     }
                     showFloatingTopicView(true);
+                }
+                if (dy != 0 && YGramOption.available()) {
+                    if (dy > 0 || !recyclerView.canScrollVertically(-1)) distanceToStart = 0;
+                    else if (recyclerView.getScrollState() != RecyclerView.SCROLL_STATE_IDLE)
+                        distanceToStart = Math.min(dp(96), distanceToStart - dy);
+                    boolean next = distanceToStart >= dp(48);
+                    if (next != scrollingToStart) {
+                        scrollingToStart = next;
+                        updatePageUp(true);
+                    }
                 }
                 checkScrollForLoad(true);
                 if (firstVisibleItem != RecyclerView.NO_POSITION) {
@@ -11329,12 +11364,7 @@ public class ChatActivity extends BaseFragment implements
                 if (searchItem != null) {
                     AndroidUtilities.hideKeyboard(searchItem.getSearchField());
                 }
-                showDialog(AlertsCreator.createCalendarPickerDialog(getParentActivity(), 1375315200000L, new MessagesStorage.IntCallback() {
-                    @Override
-                    public void run(int param) {
-                        jumpToDate(param);
-                    }
-                }, themeDelegate).create());
+                showYGramCalendar(YGramOption.available() && !isSecretChat());
             });
             searchCalendarButton.setContentDescription(LocaleController.getString(R.string.JumpToDate));
         }
@@ -12985,6 +13015,10 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         if (batch.size() < 2 || batch.size() != canForwardMessagesCount) return false;
+        return showQuickForward(batch, true);
+    }
+
+    private boolean showQuickForward(ArrayList<MessageObject> batch, boolean selection) {
         if (chatActivityEnterView != null) chatActivityEnterView.closeKeyboard();
         ShareAlert sheet = new ShareAlert(getContext(), this, batch, null, null, false, null, null,
                 false, false, false, null, themeDelegate) {
@@ -12995,7 +13029,7 @@ public class ChatActivity extends BaseFragment implements
             }
             @Override protected void onSend(LongSparseArray<TLRPC.Dialog> targets, int count, TLRPC.TL_forumTopic topic, boolean showToast) {
                 if (fragmentView == null || targets.size() == 0) return;
-                clearSelectionMode();
+                if (selection) clearSelectionMode();
                 if (!showToast) return;
                 createUndoView();
                 if (undoView == null) return;
@@ -13207,6 +13241,30 @@ public class ChatActivity extends BaseFragment implements
             }
         }
         return groupedMessages;
+    }
+
+    private void showYGramCalendar(boolean precise) {
+        if (getParentActivity() == null) return;
+        showDialog(AlertsCreator.createCalendarPickerDialog(getParentActivity(), 1375315200000L, date -> {
+            if (!precise) { jumpToDate(date); return; }
+            AndroidUtilities.runOnUIThread(() -> {
+                if (getParentActivity() == null || isPaused()) return;
+                showDialog(AlertsCreator.createTimePickerDialog(getParentActivity(), ApplicationLoader.applicationContext.getString(R.string.YGramJumpTime),
+                        720, 0, 1439, true, minute -> {
+                            java.util.Calendar day = java.util.Calendar.getInstance();
+                            day.setTimeInMillis(date * 1000L);
+                            day.setLenient(false);
+                            day.set(java.util.Calendar.HOUR_OF_DAY, minute / 60);
+                            day.set(java.util.Calendar.MINUTE, minute % 60);
+                            day.set(java.util.Calendar.SECOND, 0);
+                            try {
+                                jumpToDate((int) (day.getTimeInMillis() / 1000L));
+                            } catch (IllegalArgumentException invalid) {
+                                android.widget.Toast.makeText(getContext(), R.string.YGramBadTime, android.widget.Toast.LENGTH_SHORT).show();
+                            }
+                        }));
+            }, 240);
+        }, themeDelegate).create());
     }
 
     public void jumpToDate(int date) {
@@ -18339,7 +18397,20 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    private boolean scrollingToStart;
+    private int distanceToStart;
+
+    private void updatePageUp(boolean animated) {
+        if (sideControlsButtonsLayout == null || chatActivityEnterView == null) return;
+        boolean show = scrollingToStart && !searching && !hasTextSelection() && !isInsideContainer
+                && !chatActivityEnterView.isRecordingAudioVideo() && !chatActivityEnterView.isDictationListening()
+                && chatMode == MODE_DEFAULT && currentEncryptedChat == null && YGramOption.available()
+                && chatListView != null && chatListView.canScrollVertically(-1);
+        sideControlsButtonsLayout.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_UP, show, animated);
+    }
+
     private void updatePagedownButtonVisibility(boolean animated) {
+        updatePageUp(animated);
         if (sideControlsButtonsLayout == null) {
             return;
         }
@@ -41161,6 +41232,18 @@ public class ChatActivity extends BaseFragment implements
                 return;
             }
 
+            MessageObject item = cell.getMessageObject();
+            if (YGramOption.QUICK_FORWARD.enabled() && ChatObject.isChannelAndNotMegaGroup(currentChat)
+                    && chatMode == MODE_DEFAULT && !getMessagesController().isFrozen() && !isPeerNoForwards()
+                    && item != null && item.getId() > 0 && item.canForwardMessage() && !item.isInvoice()) {
+                ArrayList<MessageObject> batch = new ArrayList<>();
+                MessageObject.GroupedMessages album = getValidGroupedMessage(item);
+                if (album != null) batch.addAll(album.messages);
+                else batch.add(item);
+                boolean allowed = !batch.isEmpty();
+                for (MessageObject part : batch) allowed &= part.getId() > 0 && part.canForwardMessage() && !part.isInvoice();
+                if (allowed && showQuickForward(batch, false)) return;
+            }
             if (quickShareSelectorOverlay == null) {
                 quickShareSelectorOverlay = new QuickShareSelectorOverlayLayout(getContext());
                 contentView.addView(quickShareSelectorOverlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP));
@@ -42635,20 +42718,6 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void didLongPress(ChatMessageCell cell, float x, float y) {
-            MessageObject item = cell.getMessageObject();
-            if (YGramOption.PREVIEW_HOLD.enabled() && canPerformActions() && canUseLocalAction(item) && org.telegram.ui.ygram.MessageTools.staticPhoto(item)
-                    && cell.getPhotoImage() != null && cell.getPhotoImage().isInsideImage(x, y)
-                    && org.telegram.ui.ygram.MessageTools.isPhotoPreview(item)) {
-                TLRPC.Photo photo = item.getPhoto();
-                TLRPC.PhotoSize size = org.telegram.ui.ygram.MessageTools.fullPhotoSize(item);
-                if (photo != null && size != null && size.location != null) {
-                    int cacheType = item.isWebpage() ? ImageLoader.CACHE_TYPE_CACHE : ImageLoader.CACHE_TYPE_NONE;
-                    getFileLoader().loadFile(ImageLocation.getForPhoto(size, photo), item,
-                            "jpg", FileLoader.PRIORITY_HIGH, cacheType);
-                    didPressImage(cell, x, y, false);
-                    return;
-                }
-            }
             createMenu(cell, false, false, x, y, false);
             startMultiselect(chatListView.getChildAdapterPosition(cell));
         }
@@ -45866,8 +45935,10 @@ public class ChatActivity extends BaseFragment implements
         }
         if (contentView.getBackgroundImage() == null || AndroidUtilities.isTablet()) {
             // compact mode starts with its plain background, a chat drawn by the pull-down transition never swaps it in
-            final Drawable drawable = isCompactMode() ? contentView.getCompactBackground() : Theme.getCachedWallpaper();
-            contentView.setBackgroundImage(drawable, !isCompactMode() && Theme.isWallpaperMotion());
+            boolean flat = org.telegram.messenger.ygram.InterfaceStyle.material() && themeDelegate.getCurrentWallpaper() == null;
+            final Drawable drawable = isCompactMode() ? contentView.getCompactBackground() :
+                    flat ? new android.graphics.drawable.ColorDrawable(getThemedColor(Theme.key_windowBackgroundGray)) : Theme.getCachedWallpaper();
+            contentView.setBackgroundImage(drawable, !flat && !isCompactMode() && Theme.isWallpaperMotion());
         }
     }
 
@@ -48651,6 +48722,11 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void onSideControlButtonOnClick(int buttonId, View v) {
+        if (buttonId == ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_UP) {
+            scrollingToStart = false; distanceToStart = 0; updatePageUp(true);
+            jumpToDate(1);
+            return;
+        }
         if (buttonId == ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN) {
             onPageDownClicked();
         } else if (buttonId == ChatActivitySideControlsButtonsLayout.BUTTON_MENTION) {
@@ -48756,6 +48832,10 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private boolean onSideControlButtonOnLongClick(int buttonId, View view) {
+        if (buttonId == ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_UP) {
+            showYGramCalendar(false);
+            return true;
+        }
         final Runnable onRead;
         final int type;
         if (buttonId == ChatActivitySideControlsButtonsLayout.BUTTON_MENTION) {

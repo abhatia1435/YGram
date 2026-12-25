@@ -2,6 +2,11 @@ package org.telegram.messenger.ygram;
 
 /** Device preferences. Initialized once by SharedConfig so drawing and scrolling never read preferences. */
 public enum YGramOption {
+    EXTRA_HAPTICS("extra_haptics", true),
+    OUTGOING_REPLY("outgoing_reply", false),
+    WIFI_ORIGINAL("wifi_original", false),
+    HIDE_CAMERA_TILE("hide_camera_tile", false),
+    RESUME_TOPIC("resume_topic", false),
     STARRED("experimental_starred", false),
     ACTIVITY("experimental_activity", false),
     TIMED_PHOTOS("experimental_timed_photos", false),

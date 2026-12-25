@@ -103,6 +103,23 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
 
     public void enableMediaTags() { supportsTags = true; }
 
+    // Keep gesture routing dependent only on the user preference.
+    private int cachedAccent, chipAccent;
+
+    private int labelColor(boolean selected) {
+        if (selected && org.telegram.messenger.ygram.InterfaceStyle.material()) {
+            return Color.WHITE;
+        }
+        return processColor(Theme.getColor(selected ? activeTextColorKey : unactiveTextColorKey, resourcesProvider));
+    }
+
+    private boolean drawChips() {
+        return showTags() || org.telegram.messenger.ygram.InterfaceStyle.material();
+    }
+
+    private int swipeChip = -1;
+    private float swipeFraction;
+
     public boolean showTags() {
         return supportsTags && org.telegram.messenger.ygram.YGramOption.FOLDER_TAGS.enabled();
     }
@@ -363,7 +380,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
         if (newTab == null || prevTab == null) {
             return;
         }
-        int newColor = processColor(Theme.getColor(activeTextColorKey, resourcesProvider));
+        int newColor = labelColor(true);
         int prevColor = processColor(Theme.getColor(unactiveTextColorKey, resourcesProvider));
 
         int r1 = Color.red(newColor);
@@ -589,6 +606,8 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
             delegate.onSamePageSelected();
             return;
         }
+        if (v != null && delegate != null) org.telegram.ui.ygram.TabFeedback.tick(v, false);
+        feedbackTarget = -1;
         boolean scrollingForward = currentPosition < position1;
         scrollingToChild = -1;
         previousPosition = currentPosition;
@@ -630,7 +649,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
         for (int a = 0; a < count; a++) {
             TextView tab = (TextView) tabsContainer.getChildAt(a);
             tab.setTag(currentPosition == a ? activeTextColorKey : unactiveTextColorKey);
-            tab.setTextColor(processColor(Theme.getColor(currentPosition == a ? activeTextColorKey : unactiveTextColorKey, resourcesProvider)));
+            tab.setTextColor(labelColor(currentPosition == a));
             if (useMinimalWidth) {
                 if (
                     prevPositionToWidth.size() != positionToWidth.size() ||
@@ -664,7 +683,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
         int count = tabsContainer.getChildCount();
         for (int a = 0; a < count; a++) {
             TextView tab = (TextView) tabsContainer.getChildAt(a);
-            tab.setTextColor(processColor(Theme.getColor(currentPosition == a ? activeTextColorKey : unactiveTextColorKey, resourcesProvider)));
+            tab.setTextColor(labelColor(currentPosition == a));
 //            tab.setBackground(Theme.createSelectorDrawable(Theme.multAlpha(processColor(Theme.getColor(activeTextColorKey, resourcesProvider)), .15f), 3));
             tab.setBackground(
                 new InsetDrawable(
@@ -716,7 +735,7 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         canvas.save();
-        if (backgroundDrawable != null && showTags()) {
+        if (backgroundDrawable != null && drawChips()) {
             // Tags bypass the shared lens. Its animation can finish offscreen
             // without ever updating the cached clip to the measured bounds.
             restoreStripBounds = true;
@@ -763,15 +782,26 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
 
     @Override
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
-        if (child == tabsContainer && showTags()) {
+        if (child == tabsContainer && drawChips()) {
             int idle = processColor(Theme.getColor(unactiveTextColorKey, resourcesProvider));
             int selected = processColor(Theme.getColor(activeTextColorKey, resourcesProvider));
+            if (org.telegram.messenger.ygram.InterfaceStyle.material()) {
+                int source = selected | Color.BLACK;
+                if (cachedAccent != source) {
+                    cachedAccent = source;
+                    chipAccent = FilterTabsView.badgeForWhiteText(source);
+                }
+                selected = chipAccent;
+            }
             // A tap changes the two endpoints only, even when crossing several labels.
             float progress = animatingIndicator ? Math.max(0f, Math.min(1f, animationIdicatorProgress)) : 1f;
             for (int i = 0; i < tabsContainer.getChildCount(); i++) {
                 View tab = tabsContainer.getChildAt(i);
                 if (tab.getVisibility() != VISIBLE || tab.getWidth() <= 0) continue;
                 float fraction = i == currentPosition ? progress : i == previousPosition ? 1f - progress : 0f;
+                if (!animatingIndicator && swipeChip >= 0) {
+                    fraction = i == currentPosition ? 1f - swipeFraction : i == swipeChip ? swipeFraction : 0f;
+                }
                 float start = child.getX() + tab.getX();
                 org.telegram.ui.ygram.TagStyle.draw(canvas, tagPaint, start, start + tab.getWidth(),
                         getHeight() / 2f, idle, selected, fraction, resourcesProvider);
@@ -951,7 +981,12 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
         }
     }
 
+    private int feedbackTarget = -1;
+
     public void selectTabWithId(int id, float progress) {
+        if (progress <= 0f) feedbackTarget = -1;
+        else if (id != selectedTabId && progress < 1f) feedbackTarget = id;
+        swipeChip = -1;
         int position = idToPosition.get(id, -1);
         if (position < 0) {
             return;
@@ -971,6 +1006,10 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
             animateIndicatorStartX = child.getLeft() + (child.getMeasuredWidth() - animateIndicatorStartWidth) / 2;
             animateIndicatorToWidth = getChildWidth(nextChild);
             animateIndicatorToX = nextChild.getLeft() + (nextChild.getMeasuredWidth() - animateIndicatorToWidth) / 2;
+            if (drawChips() && progress > 0 && progress < 1) {
+                swipeChip = position;
+                swipeFraction = progress;
+            }
             setAnimationProgressInernal(nextChild, child, progress);
             if (progress >= 1f) {
                 child.setTag(unactiveTextColorKey);
@@ -979,6 +1018,8 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
             scrollToChild(tabsContainer.indexOfChild(nextChild), true);
         }
         if (progress >= 1.0f) {
+            if (feedbackTarget == id) org.telegram.ui.ygram.TabFeedback.tick(this, true);
+            feedbackTarget = -1;
             currentPosition = position;
             selectedTabId = id;
         }

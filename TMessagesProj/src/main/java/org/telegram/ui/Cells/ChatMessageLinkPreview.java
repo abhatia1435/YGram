@@ -1139,4 +1139,10 @@ class ChatMessageLinkPreview {
         }
         return false;
     }
+
+    static boolean webPhoto(MessageObject message) {
+        TLRPC.MessageMedia media = MessageObject.getMedia(message.messageOwner);
+        return media != null && media.webpage != null && media.webpage.photo != null
+                && media.webpage.document == null && TextUtils.isEmpty(media.webpage.embed_url);
+    }
 }

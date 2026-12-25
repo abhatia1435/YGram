@@ -20,6 +20,37 @@ public class ChatArchiveTest {
         }
     }
 
+    @Test public void separateArchivesNeverMixIdenticalMessageIdsAfterRetry() throws Exception {
+        ExportBatch batch = new ExportBatch(1, 23L, java.util.Arrays.asList(5L, -6L));
+        File first = tmp.newFile("first.zip");
+        File second = tmp.newFile("second.zip");
+        writeChat(first, 5L, "first-only");
+        batch.commit(5L);
+        byte[] original = Files.readAllBytes(first.toPath());
+        // Simulate returning from cancellation after the first archive was published.
+        java.util.List<Long> remaining = batch.remaining(1, 23L);
+        assertEquals(java.util.Collections.singletonList(-6L), remaining);
+        writeChat(second, remaining.get(0), "second-only");
+        batch.commit(remaining.get(0));
+        assertArrayEquals(original, Files.readAllBytes(first.toPath()));
+        try (ZipFile a = new ZipFile(first); ZipFile b = new ZipFile(second)) {
+            for (String entry : new String[]{"messages.html", "result.json"}) {
+                assertTrue(read(a, entry).contains("first-only"));
+                assertFalse(read(a, entry).contains("second-only"));
+                assertTrue(read(b, entry).contains("second-only"));
+                assertFalse(read(b, entry).contains("first-only"));
+            }
+        }
+    }
+
+    private void writeChat(File archive, long dialog, String body) throws IOException {
+        try (ChatArchive writer = new ChatArchive(tmp.newFolder(), new FileOutputStream(archive),
+                "Same title", dialog, dialog > 0 ? "personal_chat" : "group")) {
+            writer.message(20, 10, "QA", "1", body, "", null, "", 0, 0);
+            writer.finish();
+        }
+    }
+
     @Test public void largeArchivePreservesMediaAcrossBufferBoundaries() throws Exception {
         File archive = tmp.newFile("large.zip");
         File media = tmp.newFile("payload");

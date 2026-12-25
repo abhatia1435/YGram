@@ -23,6 +23,7 @@ import java.util.List;
 
 public final class MessageMenuOrder extends UniversalFragment {
     private static final String KEY = "ygram_message_menu_order";
+    private static final String HIDDEN = KEY + "_hidden";
     private static final int RESET = -1;
     private static final LinkedHashMap<Integer, Integer> labels = new LinkedHashMap<>();
     private static final HashMap<Integer, Integer> variants = new HashMap<>();
@@ -69,6 +70,19 @@ public final class MessageMenuOrder extends UniversalFragment {
     }
 
     public static void apply(List<Integer> ids, List<CharSequence> items, List<Integer> icons) {
+        java.util.Set<String> hidden = MessagesController.getGlobalMainSettings().getStringSet(HIDDEN, java.util.Collections.emptySet());
+        if (!hidden.isEmpty() && ids.size() == items.size() && ids.size() == icons.size()) {
+            for (int i = ids.size() - 1; i >= 0 && ids.size() > 1; --i) {
+                int id = ids.get(i);
+                Integer canonical = variants.get(id);
+                if (canonical != null) id = canonical;
+                if (labels.containsKey(id) && hidden.contains(String.valueOf(id))) {
+                    ids.remove(i);
+                    items.remove(i);
+                    icons.remove(i);
+                }
+            }
+        }
         String saved = savedOrder();
         // Unconfigured and reset menus keep Telegram's exact context-dependent order.
         if (!TextUtils.isEmpty(saved)) MenuOrder.apply(order(saved), variants, ids, items, icons);
@@ -106,7 +120,8 @@ public final class MessageMenuOrder extends UniversalFragment {
             int label = labels.get(id);
             String title = id == YGRAM_COPY_PHOTO || id == YGRAM_SELECT_TEXT || id == YGRAM_SAVE
                     || id == YGRAM_STAR || id == YGRAM_TIMER ? context.getString(label) : getString(label);
-            items.add(UItem.asButton(id, R.drawable.list_reorder, title));
+            boolean hidden = MessagesController.getGlobalMainSettings().getStringSet(HIDDEN, java.util.Collections.emptySet()).contains(String.valueOf(id));
+            items.add(UItem.asButton(id, hidden ? R.drawable.msg_disable : R.drawable.list_reorder, title));
         }
         adapter.reorderSectionEnd();
     }
@@ -119,7 +134,7 @@ public final class MessageMenuOrder extends UniversalFragment {
         Context context = view.getContext();
         if (listView.isReordering()) return;
         if (item.id == RESET) {
-            MessagesController.getGlobalMainSettings().edit().remove(KEY).apply();
+            MessagesController.getGlobalMainSettings().edit().remove(KEY).remove(HIDDEN).apply();
             listView.adapter.update(false);
             return;
         }
@@ -127,12 +142,21 @@ public final class MessageMenuOrder extends UniversalFragment {
         boolean up = listView.adapter.isReorderItem(position - 1);
         boolean down = listView.adapter.isReorderItem(position + 1);
         ArrayList<String> choices = new ArrayList<>();
+        java.util.Set<String> hidden = new java.util.HashSet<>(MessagesController.getGlobalMainSettings().getStringSet(HIDDEN, java.util.Collections.emptySet()));
+        String key = String.valueOf(item.id);
+        choices.add(context.getString(hidden.contains(key) ? R.string.YGramShowAction : R.string.YGramHideAction));
         if (up) choices.add(context.getString(R.string.YGramMenuMoveUp));
         if (down) choices.add(context.getString(R.string.YGramMenuMoveDown));
         listView.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
         showDialog(new AlertDialog.Builder(context, getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f).setTitle(item.text)
                 .setItems(choices.toArray(new String[0]), (dialog, which) -> {
-                    int target = position + (up && which == 0 ? -1 : 1);
+                    if (which == 0) {
+                        if (!hidden.remove(key)) hidden.add(key);
+                        MessagesController.getGlobalMainSettings().edit().putStringSet(HIDDEN, hidden).apply();
+                        listView.adapter.update(false);
+                        return;
+                    }
+                    int target = position + (up && which == 1 ? -1 : 1);
                     listView.adapter.swapElements(position, target);
                     listView.adapter.reorderDone();
                     // A one-row move normally stays visible. Avoid scrolling the whole list.

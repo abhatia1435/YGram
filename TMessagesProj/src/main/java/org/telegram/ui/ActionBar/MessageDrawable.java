@@ -57,6 +57,7 @@ public class MessageDrawable extends Drawable {
     private final boolean isOut;
 
     private int topY;
+    private final float[] expressiveCorners = new float[8];
     private boolean isTopNear;
     private boolean isBottomNear;
     private boolean botButtonsBottom;
@@ -709,6 +710,21 @@ public class MessageDrawable extends Drawable {
         int heightHalf = (bounds.height() - padding) >> 1;
         if (rad > heightHalf) {
             rad = heightHalf;
+        }
+        if (currentType == TYPE_TEXT && org.telegram.messenger.ygram.InterfaceStyle.material()) {
+            // Keep Telegram's body bounds and the reserved tail gutter, including in cached shadows.
+            int inset = dp(8);
+            float topCorner = isTopNear ? Math.min(nearRad, dp(4)) : rad;
+            float bottomCorner = isBottomNear || botButtonsBottom ? Math.min(nearRad, dp(4)) : rad;
+            float baseCorner = botButtonsBottom ? nearRad : rad;
+            expressiveCorners[0] = expressiveCorners[1] = isOut ? rad : topCorner;
+            expressiveCorners[2] = expressiveCorners[3] = isOut ? topCorner : rad;
+            expressiveCorners[4] = expressiveCorners[5] = isOut ? bottomCorner : baseCorner;
+            expressiveCorners[6] = expressiveCorners[7] = isOut ? baseCorner : bottomCorner;
+            path.addRoundRect(bounds.left + (isOut ? padding : inset), bounds.top + padding,
+                    bounds.right - (isOut ? inset : padding), bounds.bottom - padding,
+                    expressiveCorners, Path.Direction.CW);
+            return;
         }
         if (isOut) {
             // LEFT-BOTTOM <- RIGHT-BOTTOM

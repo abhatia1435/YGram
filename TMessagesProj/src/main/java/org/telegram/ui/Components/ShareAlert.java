@@ -1187,6 +1187,10 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         containerView.addView(gridView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT, 0, 0, 0, 0));
         gridView.setAdapter(listAdapter = new ShareDialogsAdapter(context));
         ThemeBind.listGlowColor(gridView, Theme.key_dialogScrollGlow, resourcesProvider);
+        if (org.telegram.messenger.ygram.YGramOption.available()) {
+            gridView.setOnItemLongClickListener((view, position) ->
+                    chooseShortcut(listAdapter.getItem(position)));
+        }
         gridView.setOnItemClickListener((view, position) -> {
             if (position < 0) {
                 return;
@@ -1241,6 +1245,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 return searchAdapter.getSpanSize(4, position);
             }
         });
+        if (org.telegram.messenger.ygram.YGramOption.available()) {
+            searchGridView.setOnItemLongClickListener((view, position) -> chooseShortcut(searchAdapter.getItem(position)));
+        }
         searchGridView.setOnItemClickListener((view, position) -> {
             if (position < 0) {
                 return;
@@ -2866,6 +2873,48 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.dialogsNeedReload);
     }
 
+    private boolean chooseShortcut(TLRPC.Dialog dialog) {
+        UserConfig user = UserConfig.getInstance(currentAccount);
+        long owner = user.getClientUserId();
+        if (dialog == null || owner == 0 || dialog.id == owner || dialog.id == 0
+                || DialogObject.isEncryptedDialog(dialog.id) || currentAccount != UserConfig.selectedAccount) return false;
+        final long id = dialog.id;
+        boolean pin = org.telegram.messenger.ygram.ShareTargets.read(currentAccount, false).contains(id);
+        boolean direct = org.telegram.messenger.ygram.ShareTargets.read(currentAccount, true).contains(id);
+        Context c = getContext();
+        new AlertDialog.Builder(c).setBlurredBackground(false).setDimAlpha(.18f).setItems(new CharSequence[]{
+                c.getString(pin ? R.string.YGramShareUnpin : R.string.YGramSharePin),
+                c.getString(direct ? R.string.YGramDirectRemove : R.string.YGramDirectAdd)
+        }, (d, which) -> {
+            if (currentAccount != UserConfig.selectedAccount || user.getClientUserId() != owner) return;
+            if (which == 1 && !direct) {
+                if (!org.telegram.messenger.SharedConfig.directShare || !org.telegram.messenger.SharedConfig.passcodeHash.isEmpty()) {
+                    android.widget.Toast.makeText(c, R.string.YGramDirectOff, android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (android.os.Build.VERSION.SDK_INT < 29) {
+                    android.widget.Toast.makeText(c, R.string.YGramShareUnsupported, android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                int limit = Math.max(0, androidx.core.content.pm.ShortcutManagerCompat.getMaxShortcutCountPerActivity(c) - 1);
+                if (org.telegram.messenger.ygram.ShareTargets.read(currentAccount, true).size() >= limit) {
+                    android.widget.Toast.makeText(c, R.string.YGramShareLimit, android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+            }
+            org.telegram.messenger.ygram.ShareTargets.toggle(currentAccount, which == 1, id);
+            if (which == 1) {
+                org.telegram.messenger.MediaDataController.getInstance(currentAccount).buildShortcuts();
+                android.widget.Toast.makeText(c, direct ? R.string.YGramShareRemoved : R.string.YGramShareSelected, android.widget.Toast.LENGTH_SHORT).show();
+            }
+            else {
+                listAdapter.fetchDialogs();
+                listAdapter.notifyDataSetChanged();
+            }
+        }).show();
+        return true;
+    }
+
     private class ShareDialogsAdapter extends RecyclerListView.SelectionAdapter {
 
         private class MyStoryDialog extends TLRPC.Dialog {
@@ -2928,6 +2977,15 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 }
             }
             dialogs.addAll(archivedDialogs);
+            // Reorder only destinations Telegram already determined are eligible for this payload.
+            if (org.telegram.messenger.ygram.YGramOption.available()) {
+                int index = includeStory ? 1 : 0;
+                if (index < dialogs.size() && dialogs.get(index).id == selfUserId) index++;
+                for (long id : org.telegram.messenger.ygram.ShareTargets.read(currentAccount, false)) {
+                    TLRPC.Dialog pin = dialogsMap.get(id);
+                    if (id != selfUserId && pin != null && dialogs.remove(pin)) dialogs.add(index++, pin);
+                }
+            }
             if (parentFragment != null) {
                 switch (parentFragment.shareAlertDebugMode) {
                     case ChatActivity.DEBUG_SHARE_ALERT_MODE_LESS:

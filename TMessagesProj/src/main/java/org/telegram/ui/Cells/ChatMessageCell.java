@@ -9266,6 +9266,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         photoHeight = photoWidth + dp(100);
                     }
 
+                    // Scale the display box before the aspect-fit pass. Leave albums and source files intact.
+                    if (YGramOption.available() && messageObject.type == MessageObject.TYPE_GIF
+                            && currentPosition == null && !messageObject.needDrawBluredPreview()
+                            && SharedConfig.ygramGifStep != 4 && !isCompactLayout()) {
+                        float ratio = YGramOption.stickerPercent(SharedConfig.ygramGifStep) / 100f;
+                        int limit = Math.max(photoWidth, getParentWidth() - dp(drawAvatar ? 140 : 96));
+                        photoWidth = Math.min(limit, Math.round(photoWidth * ratio));
+                        photoHeight = Math.round(photoHeight * ratio);
+                    }
                     boolean needQualityPreview = false;
 
                     if (messageObject.type == MessageObject.TYPE_PHOTO || messageObject.type == MessageObject.TYPE_EXTENDED_MEDIA_PREVIEW) { // photo
@@ -10759,6 +10768,19 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             // A hold over the widget is timed by the gesture policy (500 ms, sdk-v1 §5.5), not by the system's long
             // press: the widget's arbiter opens the menu (onWidgetHold) together with the widget's pointercancel.
             return false;
+        }
+        if (YGramOption.PREVIEW_HOLD.enabled() && hasLinkPreview && drawPhotoImage && delegate != null
+                && currentMessageObject != null && !currentMessageObject.preview && !currentMessageObject.isSponsored()
+                && !currentMessageObject.hasMediaSpoilers() && !currentMessageObject.isHiddenSensitive()
+                && photoImage.isInsideImage(lastTouchX, lastTouchY) && ChatMessageLinkPreview.webPhoto(currentMessageObject)) {
+            // The full-preview path resolves the webpage URL. A hold belongs to PhotoViewer.
+            instantPressed = false;
+            setInstantButtonPressed(false);
+            buttonPressed = 0;
+            if (linkPreview != null) linkPreview.pressed = false;
+            imagePressed = false;
+            delegate.didPressImage(this, lastTouchX, lastTouchY, false);
+            return true;
         }
         if (isRoundVideo && isPlayingRound && MediaController.getInstance().isPlayingMessage(currentMessageObject)) {
             float touchRadius = (lastTouchX - photoImage.getCenterX()) * (lastTouchX - photoImage.getCenterX()) + (lastTouchY - photoImage.getCenterY()) * (lastTouchY - photoImage.getCenterY());

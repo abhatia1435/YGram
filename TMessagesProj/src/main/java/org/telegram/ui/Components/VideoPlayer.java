@@ -451,7 +451,19 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
     public static Quality getSavedQuality(ArrayList<Quality> qualities, long did, int mid) {
         final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("media_saved_pos", Activity.MODE_PRIVATE);
         final String setting = preferences.getString(did + "_" + mid + "q2", "");
-        if (TextUtils.isEmpty(setting)) return null;
+        if (TextUtils.isEmpty(setting)) {
+            if (qualities != null && org.telegram.messenger.ygram.YGramOption.WIFI_ORIGINAL.enabled()) {
+                android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                        ApplicationLoader.applicationContext.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+                android.net.NetworkCapabilities active = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
+                if (active != null && active.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                        && !cm.isActiveNetworkMetered() && (android.os.Build.VERSION.SDK_INT < 24 ||
+                        cm.getRestrictBackgroundStatus() != android.net.ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)) {
+                    for (Quality q : qualities) if (q.original) return q;
+                }
+            }
+            return null;
+        }
         for (Quality q : qualities) {
             final String idx = q.width + "x" + q.height + (q.original ? "s" : "");
             if (TextUtils.equals(setting, idx)) return q;

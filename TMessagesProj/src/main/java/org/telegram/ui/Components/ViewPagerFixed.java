@@ -1427,7 +1427,18 @@ public class ViewPagerFixed extends FrameLayout {
                     unreadOtherKey = Theme.key_chats_tabUnreadActiveBackground;
                 }
 
-                if (selectorType == 9) {
+                if (searchChips) {
+                    float factor = currentTab.id == id1 ? 1f : 0f;
+                    if ((animatingIndicator || manualScrollingToId != -1) && (currentTab.id == id1 || currentTab.id == id2)) {
+                        factor = currentTab.id == id1 ? animatingIndicatorProgress : 1f - animatingIndicatorProgress;
+                    }
+                    int idle = Theme.getColor(unactiveTextColorKey, resourcesProvider);
+                    int active = Theme.getColor(activeTextColorKey, resourcesProvider);
+                    boolean material = org.telegram.messenger.ygram.InterfaceStyle.material();
+                    org.telegram.ui.ygram.TagStyle.draw(canvas, selectorPaint, 0, getMeasuredWidth(), getMeasuredHeight() / 2f,
+                            idle, material ? FilterTabsView.badgeForWhiteText(active) : active, factor, resourcesProvider);
+                    textPaint.setColor(ColorUtils.blendARGB(idle, material ? 0xffffffff : active, factor));
+                } else if (selectorType == 9) {
                     textPaint.setColor(Theme.getColor(unactiveTextColorKey, resourcesProvider));
                 } else if ((animatingIndicator || manualScrollingToId != -1) && (currentTab.id == id1 || currentTab.id == id2)) {
                     textPaint.setColor(ColorUtils.blendARGB(Theme.getColor(otherKey, resourcesProvider), Theme.getColor(key, resourcesProvider), animatingIndicatorProgress));
@@ -2000,7 +2011,7 @@ public class ViewPagerFixed extends FrameLayout {
         private void updateTabsWidths() {
             positionToX.clear();
             positionToWidth.clear();
-            int xOffset = dp(7);
+            int xOffset = listView.getPaddingLeft();
             for (int a = 0, N = tabs.size(); a < N; a++) {
                 int tabWidth = tabs.get(a).getWidth(false, textPaint);
                 positionToWidth.put(a, tabWidth);
@@ -2017,6 +2028,20 @@ public class ViewPagerFixed extends FrameLayout {
         }
 
         private final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean searchChips;
+
+        public void setSearchChips(boolean enabled) {
+            searchChips = enabled;
+            // Give the outside chips the same breathing room as the results below.
+            int inset = dp(enabled ? 13 : 7);
+            listView.setPadding(inset, 0, inset, 0);
+            listView.setClipToPadding(enabled);
+            listView.setSelectorRadius(enabled ? 9 : 6);
+            invalidated = true;
+            requestLayout();
+            invalidate();
+            for (int i = 0; i < listView.getChildCount(); i++) listView.getChildAt(i).invalidate();
+        }
 
         @Override
         protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
@@ -2076,7 +2101,7 @@ public class ViewPagerFixed extends FrameLayout {
                     }
                 }
                 indicatorX += listView.getX();
-                if (indicatorWidth != 0) {
+                if (indicatorWidth != 0 && !searchChips) {
                     if (selectorType == 9 || selectorType == 10) {
                         selectorPaint.setColor(Theme.multAlpha(textPaint.getColor(), .15f));
                         final float cy = height / 2f, h = dp(26);
@@ -2113,7 +2138,7 @@ public class ViewPagerFixed extends FrameLayout {
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             if (!tabs.isEmpty()) {
-                int width = MeasureSpec.getSize(widthMeasureSpec) - dp(7) - dp(7);
+                int width = MeasureSpec.getSize(widthMeasureSpec) - listView.getPaddingLeft() - listView.getPaddingRight();
                 int prevWidth = additionalTabWidth;
                 if (tabs.size() == 1 || selectorType == 9 || selectorType == 10) {
                     additionalTabWidth = 0;

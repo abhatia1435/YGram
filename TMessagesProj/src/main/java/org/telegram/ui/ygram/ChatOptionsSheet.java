@@ -63,6 +63,19 @@ public final class ChatOptionsSheet {
         list.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
     }
 
+    public static BottomSheet gifs(Context context, Theme.ResourcesProvider theme, Runnable changed) {
+        SlideChooseView steps = new SlideChooseView(context, theme);
+        steps.setOptions(SharedConfig.ygramGifStep, "60%", "70%", "80%", "90%", "100%", "110%");
+        steps.setCallback(index -> {
+            SharedConfig.setGifStep(index);
+            changed.run();
+        });
+        LinearLayout content = new LinearLayout(context);
+        content.addView(steps, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 80));
+        return new BottomSheet.Builder(context, false, theme).setTitle(context.getString(R.string.YGramGifSize))
+                .setCustomView(content).create();
+    }
+
     public static BottomSheet stickers(Context context, int account, Theme.ResourcesProvider theme, Runnable changed) {
         LinearLayout list = new LinearLayout(context);
         list.setOrientation(LinearLayout.VERTICAL);

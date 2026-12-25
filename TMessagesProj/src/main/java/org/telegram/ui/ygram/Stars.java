@@ -39,9 +39,11 @@ public final class Stars {
         android.graphics.drawable.Drawable glyph = chat.getContext()
                 .getDrawable(remove ? R.drawable.msg_unfave : R.drawable.msg_fave).mutate();
         glyph.setTint(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_undo_infoColor));
-        BulletinFactory.of(chat).createSimpleBulletin(
-                new android.graphics.drawable.InsetDrawable(glyph, org.telegram.messenger.AndroidUtilities.dp(6)),
-                chat.getContext().getString(remove ? R.string.YGramRemoved : R.string.YGramStarred)).show();
+        android.graphics.drawable.Drawable icon = new android.graphics.drawable.InsetDrawable(glyph, org.telegram.messenger.AndroidUtilities.dp(6));
+        String text = chat.getContext().getString(remove ? R.string.YGramRemoved : R.string.YGramStarred);
+        if (remove) BulletinFactory.of(chat).createSimpleBulletin(icon, text).show();
+        else BulletinFactory.of(chat).createSimpleBulletin(icon, text, chat.getContext().getString(R.string.YGramStarShort),
+                () -> chat.presentFragment(new StarredMessagesActivity())).show();
     }
 
     static void removePin(SharedPreferences prefs, SharedPreferences.Editor editor, long owner, String key) {

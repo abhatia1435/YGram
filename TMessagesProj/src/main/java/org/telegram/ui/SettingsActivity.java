@@ -286,6 +286,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     }
                 } else if (id == 2) {
                     presentSettingFragment(new LogoutActivity());
+                } else if (id == 4 && YGramOption.available()) {
+                    presentSettingFragment(new org.telegram.ui.ygram.ExportActivity());
                 } else if (id == 3 && YGramOption.available()) {
                     org.telegram.ui.ygram.RestartPrompt.show(SettingsActivity.this, R.string.YGramRestart,
                             R.string.YGramRestartInfo, null);
@@ -322,6 +324,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         otherItem = menu.addItem(1, R.drawable.ic_ab_other);
         otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
         if (YGramOption.available()) {
+            otherItem.addSubItem(4, R.drawable.msg_download, context.getString(R.string.YGramOperations));
             otherItem.addSubItem(3, R.drawable.msg_reset, context.getString(R.string.YGramRestart));
         }
         otherItem.addSubItem(2, R.drawable.msg_leave, getString(R.string.LogOut));
@@ -439,10 +442,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         showAvatarProgress(false, false);
 
         cameraButton = new FrameLayout(context);
-        ThemeBind.fillBackground(cameraButton, Theme.createCircleDrawable(dp(32), getThemedColor(Theme.key_windowBackgroundGray)), ThemeBind.of(Theme.key_windowBackgroundGray), getResourceProvider());
+        ThemeBind.fillBackground(cameraButton, org.telegram.messenger.ygram.InterfaceStyle.material() ? Theme.createRoundRectDrawable(dp(11), getThemedColor(Theme.key_windowBackgroundGray)) : Theme.createCircleDrawable(dp(32), getThemedColor(Theme.key_windowBackgroundGray)), ThemeBind.of(Theme.key_windowBackgroundGray), getResourceProvider());
         cameraButton.setPadding(dp(2), dp(2), dp(2), dp(2));
         cameraBackground = new FrameLayout(context);
-        ThemeBind.fillBackground(cameraBackground, Theme.createCircleDrawable(dp(30), getThemedColor(Theme.key_featuredStickers_addButton)), ThemeBind.of(Theme.key_featuredStickers_addButton), getResourceProvider());
+        ThemeBind.fillBackground(cameraBackground, org.telegram.messenger.ygram.InterfaceStyle.material() ? Theme.createRoundRectDrawable(dp(9), getThemedColor(Theme.key_featuredStickers_addButton)) : Theme.createCircleDrawable(dp(30), getThemedColor(Theme.key_featuredStickers_addButton)), ThemeBind.of(Theme.key_featuredStickers_addButton), getResourceProvider());
         cameraImageView = new ImageView(context);
         cameraImageView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         cameraImageView.setImageResource(R.drawable.filled_premium_camera);
@@ -831,6 +834,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
+        if (org.telegram.messenger.ygram.YGramOption.available()) {
+            items.add(SettingCell.Factory.of(8468, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom,
+                    R.drawable.settings_ygram, getContext().getString(R.string.YGramSettings), getContext().getString(R.string.YGramSettingsSummary)));
+        }
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
         items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
         items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
@@ -946,6 +953,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         switch (item.id) {
             case 1:
                 presentSettingFragment(new UserInfoActivity());
+                break;
+            case 8468:
+                presentSettingFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_YGRAM));
                 break;
             case 2:
                 presentSettingFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
@@ -1327,6 +1337,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             titleView = new TextView(context);
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            if (org.telegram.messenger.ygram.InterfaceStyle.material()) titleView.setTypeface(AndroidUtilities.bold());
             textLayout.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0));
 
             subtitleView = new TextView(context);
@@ -1350,7 +1361,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         @Override
         public void updateColors() {
             titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
-            subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+            subtitleView.setTextColor(org.telegram.messenger.ygram.InterfaceStyle.current() == org.telegram.messenger.ygram.InterfaceStyle.TELEGRAM
+                    ? Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider)
+                    : androidx.core.graphics.ColorUtils.blendARGB(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), titleView.getCurrentTextColor(), .69f));
             valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
             iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
         }
@@ -1374,7 +1387,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView.setTranslationX(icon == 0 ? dp(2) : 0);
             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
 
-            iconBackground.setColor(iconColorTop, iconColorBottom);
+            iconBackground.setColor(org.telegram.messenger.ygram.InterfaceStyle.material() ? iconColorBottom : iconColorTop, iconColorBottom);
             iconView.setImageResource(icon);
             titleView.setText(title);
             subtitleView.setVisibility((twoLines = !TextUtils.isEmpty(subtitle)) ? View.VISIBLE : View.GONE);
@@ -1392,7 +1405,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             super.onMeasure(
                 MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? 60 : 50), MeasureSpec.EXACTLY)
+                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? (org.telegram.messenger.ygram.InterfaceStyle.material() ? 64 : 60) : 50), MeasureSpec.EXACTLY)
             );
         }
 
@@ -1420,7 +1433,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             @Override
             public void draw(@NonNull Canvas canvas) {
-                final float r = dp(10);
+                final float r = dp(org.telegram.messenger.ygram.InterfaceStyle.material() ? 9 : 10);
                 AndroidUtilities.rectTmp.set(getBounds());
                 matrix.reset();
                 matrix.postTranslate(AndroidUtilities.rectTmp.left, AndroidUtilities.rectTmp.top);

@@ -27,17 +27,24 @@ import java.util.HashSet;
 
 /** An explicit, separate pack edit. Sending a converted GIF never creates or changes a set. */
 public final class StickerPackPicker {
-    private final BatchGuard guard;
     private final ChatActivity chat;
     private final Activity activity;
     private final MessageObject message;
     private final int account;
+    private final BatchGuard guard;
     private final long owner;
     private final ArrayList<TLRPC.StickerSetCovered> packs = new ArrayList<>();
     private final HashSet<Long> seen = new HashSet<>();
     private AlertDialog loading;
     private int request;
     private boolean cancelled, hasRegularPack;
+    private GifPack batch;
+
+    static void chooseForBatch(ChatActivity chat, GifPack batch) {
+        StickerPackPicker picker = new StickerPackPicker(chat, null);
+        picker.batch = batch;
+        if (picker.valid() && picker.guard.ready() && chat.beginStickerOperation(picker.cancel)) picker.load(0);
+    }
     private String newPackName;
     private final Runnable cancel = this::cancel;
 
@@ -72,7 +79,7 @@ public final class StickerPackPicker {
         return !cancelled && owner != 0 && UserConfig.selectedAccount == account
                 && chat.getUserConfig().getClientUserId() == owner && !chat.isPaused()
                 && activity != null && chat.getParentActivity() == activity && !activity.isDestroyed()
-                && !message.deleted && chat.canAddSticker(message);
+                && (batch != null ? batch.valid() : !message.deleted && chat.canAddSticker(message));
     }
 
     private void error(int label) {
@@ -100,14 +107,15 @@ public final class StickerPackPicker {
                     TLRPC.StickerSet set = item.set;
                     if (set != null && !set.emojis && !set.masks) hasRegularPack = true;
                     if (set != null && seen.add(set.id) && !set.emojis && !set.masks
-                            && set.count < StickersAlert.STICKERS_MAX_COUNT) packs.add(item);
+                            && org.telegram.messenger.ygram.BatchPolicy.fits(batch == null ? 1 : batch.size(), set.count, StickersAlert.STICKERS_MAX_COUNT)) packs.add(item);
                 }
                 if (page.size() == req.limit && seen.size() > previous && page.get(page.size() - 1).set != null) {
                     load(page.get(page.size() - 1).set.id);
                     return;
                 }
                 stopSpinner();
-                if (!hasRegularPack) chooseEmoji(null);
+                if (batch != null) showPacks();
+                else if (!hasRegularPack) chooseEmoji(null);
                 else if (packs.isEmpty()) error(R.string.YGramPackEmpty);
                 else showPacks();
             } else {
@@ -135,13 +143,26 @@ public final class StickerPackPicker {
             }
         });
         android.widget.FrameLayout box = new android.widget.FrameLayout(activity);
-        box.addView(list, LayoutHelper.createFrame(-1, Math.min(6, packs.size()) * 50));
+        if (!packs.isEmpty()) box.addView(list, LayoutHelper.createFrame(-1, Math.min(6, packs.size()) * 50,
+                android.view.Gravity.TOP, 0, batch == null ? 0 : 52, 0, 0));
         BottomSheet sheet = new BottomSheet.Builder(activity, false, chat.getResourceProvider())
                 .setTitle(LocaleController.getString(R.string.AddToStickerPack)).setCustomView(box).create();
+        if (batch != null) {
+            org.telegram.ui.ActionBar.ActionBarMenuSubItem create =
+                    new org.telegram.ui.ActionBar.ActionBarMenuSubItem(activity, 2, false, false, chat.getResourceProvider());
+            create.setTextAndIcon(activity.getString(R.string.YGramNewPack), R.drawable.msg_sticker);
+            create.setOnClickListener(v -> {
+                if (!valid()) return;
+                sheet.dismiss();
+                batch.review(null);
+            });
+            box.addView(create, LayoutHelper.createFrame(-1, 52));
+        }
         list.setOnItemClickListener((v, i) -> {
             if (!valid() || i < 0 || i >= packs.size()) return;
             sheet.dismiss();
             TLRPC.StickerSet set = packs.get(i).set;
+            if (batch != null) { batch.review(set); return; }
             TLRPC.TL_messages_stickerSet cached = MediaDataController.getInstance(account).getStickerSet(set, true);
             if (cached != null) {
                 for (TLRPC.Document doc : cached.documents) {

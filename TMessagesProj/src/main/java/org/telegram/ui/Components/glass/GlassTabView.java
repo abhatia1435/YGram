@@ -154,8 +154,14 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         if (selectedFactor > 0 && !skipDrawSelector) {
             final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
 
-            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.09f * alpha));
-            tmpRectF.set(0, 0, viewWidth, getHeight());
+            boolean capsule = org.telegram.messenger.ygram.InterfaceStyle.material() && textView.getVisibility() == VISIBLE && viewWidth >= dp(48);
+            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, (capsule ? .19f : .09f) * alpha));
+            if (capsule) {
+                float half = Math.min(dp(28), viewWidth * .42f);
+                tmpRectF.set(viewWidth / 2 - half, dp(2), viewWidth / 2 + half, dp(30));
+            } else {
+                tmpRectF.set(0, 0, viewWidth, getHeight());
+            }
             final float r = Math.min(tmpRectF.width(), tmpRectF.height()) / 2f;
             final float s = lerp(0.6f, 1, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
             canvas.save();
@@ -667,6 +673,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         SYMBOLS(R.raw.tab_symbols, R.raw.tab_symbols_reverse),
         REPLIES(R.raw.tab_reply, R.raw.tab_reply_reverse),
         WALLET(R.raw.tab_wallet, R.raw.tab_wallet_reverse),
+        CAMERA(TabAnimationType.STATIC, R.drawable.filled_premium_camera),
         SAVED(TabAnimationType.STATIC, R.drawable.ygram_saved_outline),
         STARRED(TabAnimationType.STATIC, R.drawable.ygram_star_outline),
         ACTIVITY(TabAnimationType.STATIC, R.drawable.msg_notifications),

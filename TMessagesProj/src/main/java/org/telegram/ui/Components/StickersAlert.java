@@ -262,6 +262,25 @@ public class StickersAlert extends BottomSheet implements NotificationCenter.Not
         }
 
         @Override
+        public boolean canSaveStickerPng(TLRPC.Document document) {
+            if (importingStickers != null || stickerSet == null || stickerSet.set == null
+                    || stickerSet.set.emojis || stickerSet.set.masks || document == null
+                    || !stickerSet.documents.contains(document)) return false;
+            if (parentFragment instanceof ChatActivity) {
+                ChatActivity chat = (ChatActivity) parentFragment;
+                if (chat.getCurrentEncryptedChat() != null || chat.isPeerNoForwards()) return false;
+            }
+            return org.telegram.ui.ygram.StickerPng.allowed(currentAccount, document);
+        }
+
+        @Override
+        public void saveStickerPng(TLRPC.Document document) {
+            if (canSaveStickerPng(document)) {
+                org.telegram.ui.ygram.StickerPng.save(currentAccount, stickerSet, document);
+            }
+        }
+
+        @Override
         public boolean canEditSticker() {
             return true;
         }

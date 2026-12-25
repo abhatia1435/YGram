@@ -40,18 +40,10 @@ public final class PackExport {
         this.target = target;
     }
 
-    private static boolean shareable(int account, TLRPC.Document document) {
-        return document != null && MessageObject.isStickerHasSet(document) && !MessageObject.isMaskDocument(document)
-                && (!MessageObject.isPremiumSticker(document) || UserConfig.getInstance(account).isPremium())
-                && ("image/webp".equals(document.mime_type) && MessageObject.isStickerDocument(document)
-                    || MessageObject.isVideoStickerDocument(document)
-                    || "application/x-tgsticker".equals(document.mime_type) && MessageObject.isAnimatedStickerDocument(document, true));
-    }
-
     private static boolean eligible(int slot, TLRPC.TL_messages_stickerSet set) {
         if (slot != UserConfig.selectedAccount || set == null || set.set == null || set.set.emojis || set.set.masks) return false;
         for (TLRPC.Document doc : set.documents) {
-            if (!shareable(slot, doc)) return false;
+            if (!org.telegram.ui.ygram.StickerPng.eligible(slot, doc)) return false;
         }
         return true;
     }

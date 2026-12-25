@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0](https://github.com/abhatia1435/YGram/releases/tag/v0.2.0) · Material 3 Expressive
+
+- Choose Material 3 Expressive or keep Telegram’s default look. Both use Telegram’s colors and icons. Google Sans highlights Material titles.
+- Open YGram Settings directly from Settings. Personalize the Chats title and turn off Extra haptics.
+- Adjust GIF display size separately from stickers. Hold a link preview photo to inspect it without opening the site.
+- Hold a destination in the forward sheet to pin it in Quick Forward or suggest it to Android. System placement varies.
+- Find Export chat above More, search for senders and queue eligible chats for export. Use date navigation in More.
+- Select eligible members in bulk and search for chats when adding a bot. Activity stays off on new installs.
+
 ## [0.1.0](https://github.com/abhatia1435/YGram/releases/tag/v0.1.0) · First public ARM64 APK
 
 - Install the signed Android app alongside Telegram. Add Saved Messages to the bottom bar and choose tappable folder tags.

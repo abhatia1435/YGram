@@ -186,6 +186,8 @@ public abstract class MediaListFragment extends UniversalFragment implements Mai
     protected abstract void fillCurrent(ArrayList<UItem> items);
 
     /** Keep two reusable lists. A drag cannot issue network requests or change click targets. */
+    protected void observePull(MotionEvent event) {}
+
     private final class CategoryPager extends ViewPagerFixed {
         private int indicatorTarget = -1;
 
@@ -214,6 +216,7 @@ public abstract class MediaListFragment extends UniversalFragment implements Mai
         @Override public boolean dispatchTouchEvent(MotionEvent event) {
             // Preview rows use temporary indexes until the destination becomes current.
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) ignorePreviewTouch = busy();
+            if (!ignorePreviewTouch) observePull(event);
             return ignorePreviewTouch || super.dispatchTouchEvent(event);
         }
 

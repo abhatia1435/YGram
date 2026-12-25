@@ -508,7 +508,9 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                 dontRestrictBoostersInfoRow = rowCount++;
             }
 
-            if (ChatObject.isChannel(currentChat) && !isCommunity) {
+            if (ChatObject.isChannel(currentChat) && !isCommunity
+                    && !(org.telegram.messenger.ygram.YGramOption.available() && ChatObject.canBlockUsers(currentChat)
+                    && currentChat.megagroup && !currentChat.gigagroup)) {
                 if (participantsDivider2Row == -1) {
                     participantsDivider2Row = rowCount++;
                 }
@@ -1933,6 +1935,13 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
         }
     }
 
+    private void selectMembers(long first) {
+        ArrayList<TLObject> loaded = new ArrayList<>(contacts);
+        loaded.addAll(bots);
+        loaded.addAll(participants);
+        presentFragment(new org.telegram.ui.ygram.MemberSelection(currentAccount, currentChat, loaded, first));
+    }
+
     private boolean createMenuForParticipant(final TLObject participant, boolean resultOnly, View view) {
         if (participant == null || selectType != SELECT_TYPE_MEMBERS) {
             return false;
@@ -2006,6 +2015,9 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                         openRightsFor.run(1);
                     }
                 })
+                .addIf(org.telegram.messenger.ygram.YGramOption.available() && ChatObject.canBlockUsers(currentChat)
+                        && canEditAdmin && peerId > 0, R.drawable.msg_select, getContext().getString(R.string.YGramSelectMembers),
+                        () -> selectMembers(peerId))
                 .addIf(ChatObject.canBlockUsers(currentChat) && canEditAdmin, R.drawable.msg_remove, isChannel ? getString("ChannelRemoveUser", R.string.ChannelRemoveUser) : getString("KickFromGroup", R.string.KickFromGroup), true, () -> {
                     getMessagesController().deleteParticipantFromChat(chatId, user);
                     removeParticipants(peerId);
@@ -2052,6 +2064,10 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                 }
                 options.add(R.drawable.msg_delete, getString("ChannelDeleteFromList", R.string.ChannelDeleteFromList), true, () -> deletePeer(peerId));
             } else if (type == TYPE_ADMIN && ChatObject.canAddAdmins(currentChat) && canEdit) {
+                if (org.telegram.messenger.ygram.YGramOption.available() && ChatObject.canBlockUsers(currentChat)
+                        && !(participant instanceof TLRPC.TL_channelParticipantCreator)) {
+                    options.add(R.drawable.msg_select, getContext().getString(R.string.YGramSelectMembers), () -> selectMembers(peerId));
+                }
                 if (currentChat.creator || !(participant instanceof TLRPC.TL_channelParticipantCreator)) {
                     options.add(R.drawable.msg_admins, getString("EditAdminRights", R.string.EditAdminRights), () -> {
                         ChatRightsEditActivity fragment = new ChatRightsEditActivity(peerId, chatId, adminRights, null, null, rank, ChatRightsEditActivity.TYPE_ADMIN, true, false, null);

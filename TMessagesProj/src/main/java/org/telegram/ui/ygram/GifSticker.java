@@ -14,14 +14,23 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** One-shot conversion from the GIF keyboard. The chat composer owns sending. */
 public final class GifSticker implements NotificationCenter.NotificationCenterDelegate {
     public interface Send { void send(TLRPC.Document doc); }
-    private final BatchGuard guard;
     private final ChatActivity chat;
     private final Activity a;
     private final int account;
+    private final BatchGuard guard;
     private final long user;
     private final TLRPC.Document gif;
     private final long dialog;
     private final Send send;
+    private Runnable batchFailure;
+    private String downloadName;
+    static Runnable convertForPack(ChatActivity chat, TLRPC.Document gif, Send onReady, Runnable failure) {
+        GifSticker job = new GifSticker(chat, gif, onReady);
+        job.batchFailure = failure;
+        if (!job.valid()) { failure.run(); return null; }
+        job.encode();
+        return job.cancel;
+    }
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private AlertDialog progress;
     private File out;
@@ -55,19 +64,22 @@ public final class GifSticker implements NotificationCenter.NotificationCenterDe
     private void encode() {
         if (!valid()) return;
         FileLoader loader = FileLoader.getInstance(account);
-        progress = new AlertDialog(a, AlertDialog.ALERT_TYPE_SPINNER, chat.getResourceProvider());
-        progress.setOnCancelListener(d -> finish(false));
-        progress.showDelayed(180);
+        if (batchFailure == null) {
+            progress = new AlertDialog(a, AlertDialog.ALERT_TYPE_SPINNER, chat.getResourceProvider());
+            progress.setOnCancelListener(d -> finish(false));
+            progress.showDelayed(180);
+        }
         AndroidUtilities.runOnUIThread(timeout, 120000);
         File source = loader.getPathToAttach(gif);
         if (!source.isFile()) source = loader.getPathToAttach(gif, true);
         if (source.isFile()) {
             convert(source);
-        } else {
-            NotificationCenter.getInstance(account).addObserver(this, NotificationCenter.fileLoaded);
-            NotificationCenter.getInstance(account).addObserver(this, NotificationCenter.fileLoadFailed);
-            loader.loadFile(gif, "gif", FileLoader.PRIORITY_NORMAL, 0);
+            return;
         }
+        NotificationCenter.getInstance(account).addObserver(this, NotificationCenter.fileLoaded);
+        NotificationCenter.getInstance(account).addObserver(this, NotificationCenter.fileLoadFailed);
+        downloadName = FileLoader.getAttachFileName(gif);
+        loader.loadFile(gif, "gif", FileLoader.PRIORITY_NORMAL, 0);
     }
 
     private void stopWaiting() {
@@ -95,7 +107,7 @@ public final class GifSticker implements NotificationCenter.NotificationCenterDe
     @Override public void didReceivedNotification(int id,int slot,Object... args) {
         if (account != slot || cancelled.get() || args.length == 0) return;
         if (id == NotificationCenter.fileLoaded || id == NotificationCenter.fileLoadFailed) {
-            if (!FileLoader.getAttachFileName(gif).equals(args[0]) || out != null) return;
+            if (!args[0].equals(downloadName) || out != null) return;
             stopWaiting();
             if (id == NotificationCenter.fileLoaded && valid() && args.length > 1 && args[1] instanceof File)
                 convert((File) args[1]);
@@ -109,8 +121,8 @@ public final class GifSticker implements NotificationCenter.NotificationCenterDe
         req.media = new TLRPC.TL_inputMediaUploadedDocument();
         req.media.file = (TLRPC.InputFile) args[1];
         req.media.mime_type = "video/webm";
-        TLRPC.TL_documentAttributeSticker attr = new TLRPC.TL_documentAttributeSticker();
-        attr.alt = "🎥";
+        TLRPC.DocumentAttribute attr = new TLRPC.TL_documentAttributeSticker();
+        attr.alt = batchFailure == null ? "" : "🎥";
         attr.stickerset = new TLRPC.TL_inputStickerSetEmpty();
         req.media.attributes.add(attr);
         request = chat.getConnectionsManager().sendRequest(req,(res,error) -> AndroidUtilities.runOnUIThread(() -> {
@@ -140,6 +152,7 @@ public final class GifSticker implements NotificationCenter.NotificationCenterDe
             out.delete();
         }
         if (progress != null) progress.dismiss();
+        if (error && batchFailure != null) { batchFailure.run(); return; }
         if (error && !a.isDestroyed()) Toast.makeText(a,R.string.YGramGifError,Toast.LENGTH_LONG).show();
     }
 }

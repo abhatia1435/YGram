@@ -1235,6 +1235,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
         ConnectionsManager.getInstance(currentAccount).setAppPaused(true, false);
         UserConfig.selectedAccount = account;
+        if (android.os.Build.VERSION.SDK_INT >= 29 && org.telegram.messenger.ygram.YGramOption.available()) {
+            MediaDataController.getInstance(account).buildShortcuts();
+        }
         UserConfig.getInstance(0).saveConfig(false);
 
         checkCurrentAccount();
@@ -1644,8 +1647,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
         if ((flags & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
             if (intent != null && intent.getAction() != null && !restore) {
-                if (Intent.ACTION_SEND.equals(intent.getAction())) {
-                    if (SharedConfig.directShare && intent != null && intent.getExtras() != null && !intent.hasCategory(Intent.CATEGORY_BROWSABLE)) {
+                if (Intent.ACTION_SEND.equals(intent.getAction()) || Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
+                    if (SharedConfig.directShare && SharedConfig.passcodeHash.isEmpty()
+                            && intent.getExtras() != null && !intent.hasCategory(Intent.CATEGORY_BROWSABLE)) {
                         dialogId = intent.getExtras().getLong("dialogId", 0);
                         String hash = null;
                         if (dialogId == 0) {
@@ -1657,6 +1661,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                         ShortcutInfoCompat info = list.get(a);
                                         if (id.equals(info.getId())) {
                                             Bundle extras = info.getIntent().getExtras();
+                                            if (extras == null || extras.getInt("currentAccount", -1) != UserConfig.selectedAccount
+                                                    || !SharedConfig.passcodeHash.isEmpty()) break;
                                             dialogId = extras.getLong("dialogId", 0);
                                             hash = extras.getString("hash", null);
                                             break;
@@ -1673,7 +1679,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                             dialogId = 0;
                         }
                     }
-
+                }
+                if (Intent.ACTION_SEND.equals(intent.getAction())) {
                     boolean error = false;
                     String type = intent.getType();
                     if (type != null && type.equals(ContactsContract.Contacts.CONTENT_VCARD_TYPE)) {
@@ -7006,6 +7013,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         PipCoordinator.getInstance().onActivityStop(this);
         if (!isChangingConfigurations() && !AndroidUtilities.isInPictureInPictureMode(this)
                 && !(Build.VERSION.SDK_INT >= 24 && isInMultiWindowMode())) {
+            LauncherIconController.applyPending();
             MediaController.getInstance().pauseBackgroundVoice();
         }
         if (PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible()) {

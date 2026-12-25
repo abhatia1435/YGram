@@ -122,8 +122,11 @@ public class ProfileActionsView extends View {
 
     public boolean myProfile;
 
-    public ProfileActionsView(Context context, int targetHeight) {
+    private final Theme.ResourcesProvider resourcesProvider;
+
+    public ProfileActionsView(Context context, int targetHeight, Theme.ResourcesProvider resourcesProvider) {
         super(context);
+        this.resourcesProvider = resourcesProvider;
 
         paint.setColor(Color.BLACK);
         paint.setAlpha(40);
@@ -303,6 +306,14 @@ public class ProfileActionsView extends View {
                 action.rect.width() / 2.0f * (1.0f - action.getScale()),
                 action.rect.height() / 2.0f * (1.0f - action.getScale())
             );
+            if (org.telegram.messenger.ygram.InterfaceStyle.material()) {
+                int old = paint.getColor();
+                paint.setColor(Theme.getColor(Theme.key_glass_targetMainTabs, resourcesProvider));
+                paint.setAlpha((int) (action.getAlpha() * alphaFraction1 * 255));
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, paint);
+                paint.setColor(old);
+                continue;
+            }
             if (glassFactory != null) {
                 drawGlass(canvas, AndroidUtilities.rectTmp, r, action.getAlpha() * alphaFraction1);
                 continue;
@@ -372,9 +383,11 @@ public class ProfileActionsView extends View {
 
         final boolean isButtonColorLight = isButtonColorLight();
         // over the photo the buttons are the dimmed photo on every Android (see ProfileButtonsGlass): white icons there
-        final float useFilledWhiteIcon = !isButtonColorLight ? 1 : MathUtils.clamp((parentExpanded - 0.75f) / 0.25f, 0, 1);
+        final float useFilledWhiteIcon = !isButtonColorLight ? 1 : org.telegram.messenger.ygram.InterfaceStyle.material() ? 0 : MathUtils.clamp((parentExpanded - 0.75f) / 0.25f, 0, 1);
 
-        final int textColor = ColorUtils.blendARGB(Color.BLACK, Color.WHITE, useFilledWhiteIcon);
+        final int textColor = org.telegram.messenger.ygram.InterfaceStyle.material()
+                ? Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider)
+                : ColorUtils.blendARGB(Color.BLACK, Color.WHITE, useFilledWhiteIcon);
         if (lastColorFilter == null || lastColorFilterColor != textColor) {
             lastColorFilterColor = textColor;
             lastColorFilter = new PorterDuffColorFilter(textColor, PorterDuff.Mode.SRC_IN);
@@ -469,7 +482,7 @@ public class ProfileActionsView extends View {
     }
 
     public float getRoundRadius() {
-        return dp(16);
+        return dp(org.telegram.messenger.ygram.InterfaceStyle.material() ? 18 : 16);
     }
 
     private Action hit = null;

@@ -27,6 +27,10 @@ import org.telegram.ui.Components.UniversalFragment;
 /** Explicit review, then one Telegram operation at a time. Nothing is queued across screens. */
 public final class BotDestinations extends UniversalFragment implements NotificationCenter.NotificationCenterDelegate {
     private final long botId;
+    private final boolean removing;
+    private boolean includeAdmins;
+    private final StringBuilder removalSkips = new StringBuilder();
+    private org.telegram.ui.Components.LineProgressView progress;
     private long owner;
     private ActionBarMenuItem reviewButton;
     private final LinkedHashSet<Long> selected = new LinkedHashSet<>();
@@ -50,8 +54,15 @@ public final class BotDestinations extends UniversalFragment implements Notifica
         }
     }
 
-    public BotDestinations(long botId) { this.botId = botId; }
+    public BotDestinations(long botId) { this(botId, false); }
+    public BotDestinations(long botId, boolean removing) {
+        this.botId = botId;
+        this.removing = removing;
+        if (removing) admin = false;
+    }
     private String text(int id, Object... args) { return ApplicationLoader.applicationContext.getString(id, args); }
+    @Override protected boolean useSimpleActionBar() { return true; }
+    @Override protected org.telegram.ui.Components.RecyclerListView getListViewForSimpleGlass() { return listView; }
     @Override protected CharSequence getTitle() { return LocaleController.getString(R.string.SelectChat); }
 
     @Override public boolean onFragmentCreate() {
@@ -67,13 +78,13 @@ public final class BotDestinations extends UniversalFragment implements Notifica
 
     @Override public View createView(Context context) {
         View root = super.createView(context);
-        ActionBarMenuItem search = actionBar.createMenu().addItem(-20, R.drawable.outline_header_search).setIsSearchField(true);
+        ActionBarMenuItem search = simpleActionBar.createMenu().addItem(-20, R.drawable.outline_header_search).setIsSearchField(true);
         search.setSearchFieldHint(text(R.string.YGramBotSearch));
         search.setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
             @Override public void onTextChanged(EditText input) { filter(input.getText().toString()); }
             @Override public void onSearchCollapse() { filter(""); }
         });
-        reviewButton = actionBar.createMenu().addItem(-21, R.drawable.ic_ab_done);
+        reviewButton = simpleActionBar.createMenu().addItem(-21, R.drawable.ic_ab_done);
         reviewButton.setContentDescription(LocaleController.getString(R.string.Done));
         reviewButton.setOnClickListener(v -> review());
         updateReviewButton();
@@ -109,6 +120,7 @@ public final class BotDestinations extends UniversalFragment implements Notifica
         if (reviewButton == null) return;
         reviewButton.setVisibility(!running && !selected.isEmpty() ? View.VISIBLE : View.GONE);
         reviewButton.setContentDescription(text(R.string.YGramBotReview, selected.size()));
+        if (android.os.Build.VERSION.SDK_INT >= 26) reviewButton.setTooltipText(reviewButton.getContentDescription());
     }
     private void update() {
         if (!active || listView == null) return;
@@ -122,6 +134,7 @@ public final class BotDestinations extends UniversalFragment implements Notifica
         boolean broadcast = ChatObject.isChannelAndNotMegaGroup(c);
         TLRPC.User bot = getMessagesController().getUser(botId);
         if (bot == null || bot.bot_nochats && !broadcast) return false;
+        if (removing) return c.creator || ChatObject.canBlockUsers(c);
         if (admin) return c.creator || ChatObject.isChannel(c) && ChatObject.canAddAdmins(c);
         return !broadcast && ChatObject.canAddUsers(c) && ChatObject.canAddBotsToChat(c);
     }
@@ -129,21 +142,40 @@ public final class BotDestinations extends UniversalFragment implements Notifica
     @Override protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         rows.clear();
         if (running) {
-            items.add(UItem.asShadow(summary()));
+            if (progress == null) {
+                progress = new org.telegram.ui.Components.LineProgressView(getParentActivity());
+                progress.setProgressColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlueText));
+            }
+            progress.setProgress((updated + skipped + failed) / (float) Math.max(1, queue.size()), true);
+            items.add(UItem.asCustom(progress, 4));
+            items.add(UItem.asHeader(text(R.string.YGramBatchProgress,
+                    updated + skipped + failed, queue.size())));
             if (!stopping) items.add(UItem.asButton(-5, text(R.string.YGramBotStop)));
             return;
         }
         if (!result.isEmpty()) items.add(UItem.asShadow(result));
-        if (!selected.isEmpty()) items.add(UItem.asButton(-1, text(R.string.YGramBotReview, selected.size())));
-        items.add(UItem.asSwitch(-2, text(R.string.YGramBotAdmin)).setChecked(admin));
-        if (admin) items.add(UItem.asSwitch(-3, text(R.string.YGramBotGrant)).setChecked(full));
-        items.add(UItem.asShadow(text(admin ? R.string.YGramBotGrantInfo : R.string.YGramBotAdminInfo)));
+        // Done remains in the header so toggling the first chat never shifts the entire list.
+        if (removing) {
+            items.add(UItem.asSwitch(-6, text(R.string.YGramRemoveAdmins)).setChecked(includeAdmins));
+            items.add(UItem.asShadow(removalNotice()));
+        } else {
+            items.add(UItem.asSwitch(-2, text(R.string.YGramBotAdmin)).setChecked(admin));
+            if (admin) items.add(UItem.asSwitch(-3, text(R.string.YGramBotGrant)).setChecked(full));
+            items.add(UItem.asShadow(text(admin ? R.string.YGramBotGrantInfo : R.string.YGramBotAdminInfo)));
+        }
         ArrayList<TLRPC.Chat> channels = new ArrayList<>(), myGroups = new ArrayList<>(), groups = new ArrayList<>();
         HashSet<Long> seen = new HashSet<>();
         MessagesController controller = getMessagesController();
         appendEligible(controller.dialogsMyChannels, channels, seen);
         appendEligible(controller.dialogsMyGroups, myGroups, seen);
-        appendEligible(controller.dialogsCanAddUsers, groups, seen);
+        if (removing) {
+            for (TLRPC.Dialog d : controller.getAllDialogs()) {
+                if (!DialogObject.isChatDialog(d.id) || !seen.add(d.id)) continue;
+                TLRPC.Chat c = controller.getChat(-d.id);
+                if (eligible(c) && c.title.toLowerCase(Locale.ROOT).contains(query))
+                    (ChatObject.isChannelAndNotMegaGroup(c) ? channels : groups).add(c);
+            }
+        } else appendEligible(controller.dialogsCanAddUsers, groups, seen);
         addSection(items, channels, R.string.MyChannels);
         addSection(items, myGroups, R.string.MyGroups);
         addSection(items, groups, R.string.FilterGroups);
@@ -182,22 +214,9 @@ public final class BotDestinations extends UniversalFragment implements Notifica
             return;
         }
         if (item.id == -1) { review(); return; }
-        if (item.id == -2) { admin = !admin; full = false; selected.clear(); }
-        else if (item.id == -3) {
-            if (full) full = false;
-            else {
-                showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
-                        .setBlurredBackground(false).setDimAlpha(0.18f)
-                        .setTitle(text(R.string.YGramBotGrant)).setMessage(text(R.string.YGramFullWarning))
-                        .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                        .setPositiveButton(text(R.string.YGramGrantAll), (d, which) -> {
-                            if (!valid() || !active || running || !admin) return;
-                            full = true;
-                            update();
-                        }).create());
-                return;
-            }
-        }
+        if (item.id == -6 && removing) includeAdmins = !includeAdmins;
+        else if (item.id == -2) { admin = !admin; full = false; selected.clear(); }
+        else if (item.id == -3 && admin && !removing) full = !full;
         else if (item.id == -4) {
             for (int folder = 0; folder <= 1; folder++) {
                 if (!getMessagesController().isServerDialogsEndReached(folder))
@@ -207,6 +226,12 @@ public final class BotDestinations extends UniversalFragment implements Notifica
         } else if (item.id > 0 && item.id <= rows.size()) {
             long chat = rows.get(item.id - 1);
             if (!selected.remove(chat)) selected.add(chat);
+            if (view instanceof org.telegram.ui.Cells.ProfileSearchCell && result.isEmpty()) {
+                item.checked = selected.contains(chat);
+                ((org.telegram.ui.Cells.ProfileSearchCell) view).setChecked(item.checked, true);
+                updateReviewButton();
+                return;
+            }
         } else return;
         result = "";
         update();
@@ -255,13 +280,18 @@ public final class BotDestinations extends UniversalFragment implements Notifica
         return new Target(c, r, TextUtils.join(", ", names));
     }
 
+    private String removalNotice() {
+        return text(R.string.YGramRemoveInfo) + " " + text(includeAdmins ? R.string.YGramRemoveAdminInfo : R.string.YGramKeepAdmins);
+    }
+
     private void review() {
         if (!valid() || selected.isEmpty() || !active || running) return;
         TLRPC.User bot = getMessagesController().getUser(botId);
         ArrayList<Target> plan = new ArrayList<>();
         StringBuilder body = new StringBuilder();
-        if (admin) body.append(text(full ? R.string.YGramBotRights : R.string.YGramBotBasic)).append("\n\n");
-        body.append(text(R.string.YGramBotSkipped));
+        java.util.LinkedHashMap<String, ArrayList<String>> grouped = new java.util.LinkedHashMap<>();
+        if (removing) body.append(removalNotice());
+        else if (admin && full) body.append(text(R.string.YGramBotRights));
         for (long id : new ArrayList<>(selected)) {
             Target t = target(getMessagesController().getChat(id));
             if (t == null) {
@@ -271,14 +301,18 @@ public final class BotDestinations extends UniversalFragment implements Notifica
                 return;
             }
             plan.add(t);
-            body.append("\n\n• ").append(t.title).append(" (").append(id).append(")");
-            if (admin) body.append("\n").append(t.preview);
+            grouped.computeIfAbsent(t.preview, key -> new ArrayList<>()).add(t.title);
         }
-        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider()).setBlurredBackground(false).setDimAlpha(0.18f)
-                .setTitle(text(admin ? R.string.YGramBotConfirm : R.string.YGramBotMemberConfirm, bot.username, plan.size()))
+        for (String rights : grouped.keySet()) {
+            if (body.length() > 0) body.append("\n\n");
+            body.append(TextUtils.join(", ", grouped.get(rights)));
+            if (admin && !rights.isEmpty()) body.append("\n").append(rights);
+        }
+        AlertDialog confirmation = new AlertDialog.Builder(getParentActivity(), getResourceProvider()).setBlurredBackground(false).setDimAlpha(.18f)
+                .setTitle(text(removing ? R.string.YGramRemoveConfirm : admin ? R.string.YGramBotConfirm : R.string.YGramBotMemberConfirm, bot.username, plan.size()))
                 .setMessage(body.toString())
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                .setPositiveButton(LocaleController.getString(R.string.Add), (d, which) -> {
+                .setPositiveButton(LocaleController.getString(removing ? R.string.Remove : R.string.Add), (d, which) -> {
                     if (!valid() || !active || running) return;
                     guard = new BatchGuard(currentAccount);
                     if (!guard.begin(plan.size())) return;
@@ -287,9 +321,12 @@ public final class BotDestinations extends UniversalFragment implements Notifica
                     stopping = false;
                     running = true;
                     updated = skipped = failed = 0;
+                    removalSkips.setLength(0);
                     listView.scrollToPosition(0);
                     next();
-                }).create());
+                }).create();
+        showDialog(confirmation);
+        if (removing || (admin && full)) confirmation.redPositive();
     }
 
     private String summary() {
@@ -298,7 +335,8 @@ public final class BotDestinations extends UniversalFragment implements Notifica
     private void finishBatch() {
         if (guard != null) guard.end();
         running = false;
-        result = summary() + (failed == 0 ? "" : "\n" + text(R.string.YGramBotReason));
+        progress = null;
+        result = summary() + removalSkips.toString() + (failed == 0 ? "" : "\n" + text(R.string.YGramBotReason));
         update();
     }
     private boolean ready(Target t) {
@@ -313,6 +351,10 @@ public final class BotDestinations extends UniversalFragment implements Notifica
         if (!ready(t)) { fail(); return; }
         update();
         TLRPC.Chat chat = getMessagesController().getChat(t.id);
+        if (removing) {
+            checkRemoval(t, chat);
+            return;
+        }
         if (!ChatObject.isChannel(chat)) {
             TLRPC.ChatFull info = getMessagesController().getChatFull(t.id);
             if (info != null && info.participants != null) {
@@ -344,6 +386,85 @@ public final class BotDestinations extends UniversalFragment implements Notifica
                 return;
             }
             apply(t);
+        }));
+    }
+
+    private void skipRemoval(Target t, int reason) {
+        removalSkips.append("\n").append(t.title).append(" — ").append(text(reason));
+        complete(t, true);
+    }
+
+    private void checkRemoval(Target t, TLRPC.Chat chat) {
+        org.telegram.tgnet.TLObject query;
+        if (ChatObject.isChannel(chat)) {
+            TLRPC.TL_channels_getParticipant q = new TLRPC.TL_channels_getParticipant();
+            q.channel = MessagesController.getInputChannel(chat);
+            q.participant = getMessagesController().getInputPeer(botId);
+            query = q;
+        } else {
+            TLRPC.TL_messages_getFullChat q = new TLRPC.TL_messages_getFullChat();
+            q.chat_id = t.id;
+            query = q;
+        }
+        getConnectionsManager().sendRequest(query, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            if (guard.error(error)) { fail(); return; }
+            if (stopping || !active) { finishBatch(); return; }
+            if (!ready(t)) { fail(); return; }
+            if (error != null) {
+                if ("USER_NOT_PARTICIPANT".equals(error.text)) skipRemoval(t, R.string.YGramBotAbsent);
+                else fail();
+                return;
+            }
+            boolean member = false, administrator = false, editable = false;
+            if (response instanceof TLRPC.TL_channels_channelParticipant) {
+                TLRPC.ChannelParticipant p = ((TLRPC.TL_channels_channelParticipant) response).participant;
+                member = p != null && org.telegram.messenger.ygram.BatchPolicy.matches(botId,
+                        org.telegram.messenger.DialogObject.getPeerDialogId(p.peer), p.user_id) && !(p instanceof TLRPC.TL_channelParticipantLeft)
+                        && !(p instanceof TLRPC.TL_channelParticipantBanned) && !(p instanceof TLRPC.TL_channelParticipantCreator);
+                administrator = p instanceof TLRPC.TL_channelParticipantAdmin;
+                editable = administrator && (chat.creator || p.can_edit) && ChatObject.canAddAdmins(chat);
+            } else if (response instanceof TLRPC.TL_messages_chatFull) {
+                TLRPC.ChatFull info = ((TLRPC.TL_messages_chatFull) response).full_chat;
+                if (info == null || info.id != t.id || info.participants == null) { fail(); return; }
+                for (TLRPC.ChatParticipant p : info.participants.participants) {
+                    if (p.user_id != botId) continue;
+                    member = !(p instanceof TLRPC.TL_chatParticipantCreator);
+                    administrator = p instanceof TLRPC.TL_chatParticipantAdmin;
+                    editable = chat.creator;
+                    break;
+                }
+            } else { fail(); return; }
+            if (!org.telegram.messenger.ygram.BatchPolicy.remove(member, administrator, editable, includeAdmins)) {
+                skipRemoval(t, !member ? R.string.YGramBotAbsent : !includeAdmins
+                        ? R.string.YGramBotExclude : R.string.YGramBotProtected);
+                return;
+            }
+            removeBot(t, chat);
+        }));
+    }
+
+    private void removeBot(Target t, TLRPC.Chat chat) {
+        if (!ready(t)) { fail(); return; }
+        org.telegram.tgnet.TLObject request;
+        if (ChatObject.isChannel(chat)) {
+            TLRPC.TL_channels_editBanned kick = new TLRPC.TL_channels_editBanned();
+            kick.channel = MessagesController.getInputChannel(chat);
+            kick.participant = getMessagesController().getInputPeer(botId);
+            kick.banned_rights = new TLRPC.TL_chatBannedRights();
+            kick.banned_rights.view_messages = true;
+            request = kick;
+        } else {
+            TLRPC.TL_messages_deleteChatUser kick = new TLRPC.TL_messages_deleteChatUser();
+            kick.chat_id = t.id;
+            kick.user_id = getMessagesController().getInputUser(getMessagesController().getUser(botId));
+            kick.revoke_history = false;
+            request = kick;
+        }
+        getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            if (guard.error(error)) { fail(); return; }
+            if (error != null || !(response instanceof TLRPC.Updates) || !valid()) { fail(); return; }
+            getMessagesController().processUpdates((TLRPC.Updates) response, false);
+            complete(t, false);
         }));
     }
 

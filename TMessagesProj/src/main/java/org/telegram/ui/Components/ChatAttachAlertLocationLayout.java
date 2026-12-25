@@ -544,6 +544,11 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
                     return;
                 }
             } else if (position == 1) {
+                if (mapView != null && !mapView.hasMap() && !freshFix(userLocation)) {
+                    if (locationDenied) AlertsCreator.createLocationRequiredDialog(getParentActivity(), true).show();
+                    else requestFix();
+                    return;
+                }
                 if (delegate != null && userLocation != null) {
                     TLRPC.TL_messageMediaGeo location = new TLRPC.TL_messageMediaGeo();
                     location.geo = new TLRPC.TL_geoPoint();
@@ -593,6 +598,7 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
                 });
             } else if (object instanceof LiveLocation) {
                 LiveLocation liveLocation = (LiveLocation) object;
+                if (map == null || liveLocation.marker == null) return;
                 animateMapCamera(ApplicationLoader.getMapsProvider().newCameraUpdateLatLngZoom(new IMapsProvider.LatLng(liveLocation.marker.getPosition().latitude, liveLocation.marker.getPosition().longitude), map.getMaxZoomLevel() - 4));
             }
         });
@@ -654,12 +660,7 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
             return origMethod.call(ev);
         });
         final IMapsProvider.IMapView map = mapView;
-        new Thread(() -> {
-            try {
-                map.onCreate(null);
-            } catch (Exception e) {
-                //this will cause exception, but will preload google maps?
-            }
+        if (map.hasMap()) {
             AndroidUtilities.runOnUIThread(() -> {
                 if (mapView != null && getParentActivity() != null) {
                     try {
@@ -688,10 +689,15 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
                     }
                 }
             });
-        }).start();
+        } else {
+            loadingMapView.setVisibility(GONE);
+            locationButton.setVisibility(GONE);
+            mapTypeButton.setVisibility(GONE);
+        }
 
         markerImageView = new ImageView(context);
         markerImageView.setImageResource(R.drawable.map_pin2);
+        if (!map.hasMap()) markerImageView.setVisibility(GONE);
         mapViewClip.addView(markerImageView, LayoutHelper.createFrame(28, 48, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
 
         searchListView = new RecyclerListView(context, resourcesProvider);
@@ -776,6 +782,7 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
 
     @Override
     public void onPause() {
+        stopFix();
         if (mapView != null && mapsInitialized) {
             try {
                 mapView.onPause();
@@ -789,6 +796,7 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
 
     @Override
     public void onDestroy() {
+        stopFix();
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.locationPermissionGranted);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.locationPermissionDenied);
         doNotDrawMap = true;
@@ -850,6 +858,11 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
 
     @Override
     public void onHidden() {
+        stopFix();
+        if (mapView != null && !mapView.hasMap()) {
+            userLocation = myLocation = null;
+            adapter.setGpsLocation(null);
+        }
         glassShown = false;
         updateMapSnapshotRunning();
     }
@@ -1731,9 +1744,59 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
         }
     }
 
+    private android.location.LocationListener pendingFix;
+    private final Runnable fixTimeout = this::stopFix;
+
+    private void stopFix() {
+        removeCallbacks(fixTimeout);
+        if (pendingFix == null) return;
+        LocationManager lm = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+        if (lm != null) {
+            try { lm.removeUpdates(pendingFix); } catch (SecurityException ignored) {}
+        }
+        pendingFix = null;
+    }
+
+    // Without a map SDK, request a foreground fix only while this sheet is visible.
+    private void requestFix() {
+        if (mapView == null || mapView.hasMap() || !glassShown || pendingFix != null ||
+                getContext().checkCallingOrSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
+        LocationManager lm = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) return;
+        try {
+            String provider = lm.getBestProvider(new android.location.Criteria(), true);
+            if (provider == null) return;
+            pendingFix = new android.location.LocationListener() {
+                public void onLocationChanged(Location fix) {
+                    if (pendingFix != this || !glassShown) return;
+                    stopFix();
+                    positionMarker(fix);
+                }
+                public void onStatusChanged(String provider, int status, android.os.Bundle extras) {}
+                public void onProviderEnabled(String provider) {}
+                public void onProviderDisabled(String provider) {}
+            };
+            lm.requestSingleUpdate(provider, pendingFix, android.os.Looper.getMainLooper());
+            postDelayed(fixTimeout, 30000);
+        } catch (SecurityException | IllegalArgumentException unavailable) {
+            stopFix();
+        }
+    }
+
+    private boolean freshFix(Location fix) {
+        if (fix == null || !glassShown || getContext().checkCallingOrSelfPermission(
+                Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return false;
+        long age = android.os.SystemClock.elapsedRealtimeNanos() - fix.getElapsedRealtimeNanos();
+        return age >= 0 && age <= 120_000_000_000L;
+    }
+
     private void positionMarker(Location location) {
         if (location == null) {
             return;
+        }
+        if (mapView != null && !mapView.hasMap()) {
+            if (!freshFix(location)) return;
+            userLocation = new Location(location);
         }
         myLocation = new Location(location);
 
@@ -1763,6 +1826,7 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
         if (id == NotificationCenter.locationPermissionGranted) {
             locationDenied = false;
             askedForLocation = false;
+            requestFix();
             positionMarker();
             if (adapter != null) {
                 adapter.setMyLocationDenied(locationDenied, askedForLocation);
@@ -1799,6 +1863,7 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
             }
         }
         onResumeCalled = true;
+        requestFix();
         updateMapSnapshotRunning();
     }
 
@@ -1819,6 +1884,7 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
             }
         }
         onResumeCalled = true;
+        requestFix();
         pokeMapSnapshot();
         updateMapSnapshotRunning();
         if (map != null) {

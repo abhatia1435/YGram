@@ -28,8 +28,27 @@ if ($LASTEXITCODE -or !($info -like "package: name='com.abhatia1435.ygram' versi
     ($info -match '^application-(debuggable|testOnly)')) { throw 'Release identity, ABI or flags failed.' }
 $manifest = & "$tools/aapt" dump xmltree $Apk AndroidManifest.xml
 if ($LASTEXITCODE -or !($manifest -match 'android:allowBackup.*\(type 0x12\)0x0$') -or
-    ($manifest -match 'android:(debuggable|testOnly).*0xffffffff|com\.abhatia1435\.ygram\.beta|org\.telegram\.messenger\.YGram\w+Icon')) {
-    throw 'Unexpected manifest flags or private launcher variants.'
+    ($manifest -match 'android:(debuggable|testOnly).*0xffffffff|com\.abhatia1435\.ygram\.beta')) {
+    throw 'Unexpected manifest flags or beta identity.'
+}
+# Public 0.1.0 had no accent aliases. Require exactly five disabled aliases on newer builds.
+$aliases = @()
+if ($Version -ne '0.1.0') {
+    $aliases = @('Red','Yellow','Green','Black','Purple') | ForEach-Object { 'org.telegram.messenger.YGram' + $_ + 'Icon' }
+}
+$xmlText = $manifest -join [char]10
+$aliasPattern = 'android:name[^\r\n=]*="org\.telegram\.messenger\.YGram\w+Icon"'
+if ([regex]::Matches($xmlText, $aliasPattern).Count -ne $aliases.Count) {
+    throw 'Unexpected launcher accent count.'
+}
+foreach ($name in $aliases) {
+    $node = @($xmlText -split '(?m)^\s*E: activity-alias\b' | Where-Object { $_.Contains($name) })
+    if ($node.Count -ne 1) { throw 'Unexpected launcher alias node.' }
+    $attrs = ($node[0] -split '(?m)^\s*E: ')[0]
+    if (!$attrs.Contains($name) -or $attrs -notmatch 'android:enabled.*\(type 0x12\)0x0\b' -or
+        $attrs -notmatch 'android:targetActivity.*"org\.telegram\.ui\.LaunchActivity"') {
+        throw 'Launcher accents must be disabled and target LaunchActivity.'
+    }
 }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead($Apk)
@@ -43,7 +62,14 @@ try {
 # A valid manifest and signature do not guarantee Telegram's dynamic strings survived R8.
 $table = & "$tools/aapt2$binarySuffix" dump resources $Apk
 if ($LASTEXITCODE) { throw 'Resource inspection failed.' }
-foreach ($resource in @('Page1Title','Page1Message','TelegramVersion','YGramSettings','YGramFullWarning','YGramWait')) {
+$required = @('Page1Title','Page1Message','TelegramVersion','YGramSettings','YGramWait')
+if ($Version -eq '0.1.0') {
+    $required += 'YGramFullWarning'
+} else {
+    $required += @('YGramBotGrantInfo','YGramBotConfirm','YGramDisclosure','YGramReport','YGramDiagnostics',
+        'YGramStyleMaterial','YGramStyleTelegram','YGramGifSize','YGramHaptics','YGramDirectAdd')
+}
+foreach ($resource in $required) {
     if (!($table -match "resource 0x[0-9a-f]+ string/$resource(?: |$)")) {
         throw "Missing release string $resource"
     }

@@ -186,6 +186,18 @@ public class VideoEncodingService extends Service implements NotificationCenter.
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.fileUploadFailed);
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.fileUploaded);
         }
+        long did = message.messageObject.getDialogId();
+        Intent open = new Intent(this, org.telegram.ui.LaunchActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .setAction("com.tmessages.openchat.upload." + message.currentAccount + "." + did)
+                .putExtra("currentAccount", message.currentAccount);
+        if (DialogObject.isEncryptedDialog(did)) {
+            open.putExtra("encId", DialogObject.getEncryptedChatId(did));
+        } else if (did != 0) {
+            open.putExtra(did > 0 ? "userId" : "chatId", Math.abs(did));
+        }
+        builder.setContentIntent(android.app.PendingIntent.getActivity(this, 4, open,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
         updateBuilderForMessage(message);
         currentMessage = message;
         currentAccount = message.currentAccount;

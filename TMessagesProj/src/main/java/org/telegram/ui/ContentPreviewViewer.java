@@ -176,6 +176,7 @@ public class ContentPreviewViewer {
 
         default boolean canConvertGif() { return false; }
         default void sendGifSticker(TLRPC.Document gif) {}
+        default void selectGifs(TLRPC.Document first) {}
 
         default void sendGif(Object gif, Object parent, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
         }
@@ -216,6 +217,12 @@ public class ContentPreviewViewer {
         default void addCaptionToGif(Object gif, Object parent, boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
 
         }
+
+        default boolean canSaveStickerPng(TLRPC.Document document) {
+            return false;
+        }
+
+        default void saveStickerPng(TLRPC.Document document) {}
 
         default boolean canEditSticker() {
             return false;
@@ -762,6 +769,11 @@ public class ContentPreviewViewer {
                         actions.add(1);
                     }
                 }
+                if (delegate != null && delegate.canSaveStickerPng(currentDocument)) {
+                    items.add(parentActivity.getString(org.telegram.ui.ygram.StickerPng.label(currentDocument)));
+                    icons.add(R.drawable.msg_gallery);
+                    actions.add(9);
+                }
                 if (isRecentSticker) {
                     items.add(LocaleController.getString(R.string.DeleteFromRecent));
                     icons.add(R.drawable.msg_delete);
@@ -827,6 +839,8 @@ public class ContentPreviewViewer {
                             delegate.editSticker(currentDocument);
                         } else if (actions.get(which) == 8) {
                             delegate.deleteSticker(currentDocument);
+                        } else if (actions.get(which) == 9 && delegate != null) {
+                            delegate.saveStickerPng(currentDocument);
                         }
                         dismissPopupWindow();
                     }
@@ -1038,6 +1052,9 @@ public class ContentPreviewViewer {
                         items.add(parentActivity.getString(R.string.YGramGifSticker));
                         icons.add(R.drawable.msg_sticker);
                         actions.add(82);
+                        items.add(parentActivity.getString(R.string.YGramSelectGifs));
+                        icons.add(R.drawable.msg_select);
+                        actions.add(83);
                     }
                     items.add(LocaleController.getString(R.string.SendGifPreview));
                     icons.add(R.drawable.msg_send);
@@ -1091,6 +1108,9 @@ public class ContentPreviewViewer {
                     int which = (int) v.getTag();
                     if (actions.get(which) == 0) {
                         delegate.sendGif(currentDocument != null ? currentDocument : inlineResult, parentObject, true, 0, 0);
+                    } else if (actions.get(which) == 83) {
+                        TLRPC.Document source = currentDocument != null ? currentDocument : inlineResult == null ? null : inlineResult.document;
+                        if (source != null && delegate.canConvertGif()) delegate.selectGifs(source);
                     } else if (actions.get(which) == 82) {
                         TLRPC.Document source = currentDocument != null ? currentDocument : inlineResult == null ? null : inlineResult.document;
                         if (source != null && delegate.canConvertGif()) delegate.sendGifSticker(source);

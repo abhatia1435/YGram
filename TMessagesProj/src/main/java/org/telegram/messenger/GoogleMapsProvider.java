@@ -530,6 +530,23 @@ public class GoogleMapsProvider implements IMapsProvider {
 
     public final static class GoogleMapView implements IMapView {
         private MapView mapView;
+        private View placeholder;
+
+        @Override
+        public boolean hasMap() {
+            return mapView != null;
+        }
+
+        private static boolean hasKey(Context context) {
+            try {
+                Bundle meta = context.getPackageManager().getApplicationInfo(context.getPackageName(),
+                        android.content.pm.PackageManager.GET_META_DATA).metaData;
+                return meta != null && (!android.text.TextUtils.isEmpty(meta.getString("com.google.android.geo.API_KEY"))
+                        || !android.text.TextUtils.isEmpty(meta.getString("com.google.android.maps.v2.API_KEY")));
+            } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+                return false;
+            }
+        }
 
         private ITouchInterceptor dispatchInterceptor;
         private ITouchInterceptor interceptInterceptor;
@@ -538,6 +555,15 @@ public class GoogleMapsProvider implements IMapsProvider {
         private GLSurfaceView glSurfaceView;
 
         private GoogleMapView(Context context) {
+            // Our unconfigured distribution must never start a Maps SDK lifecycle.
+            if (!hasKey(context)) {
+                android.widget.TextView notice = new android.widget.TextView(context);
+                notice.setText(R.string.YGramNoMap);
+                notice.setGravity(android.view.Gravity.CENTER);
+                notice.setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteGrayText));
+                placeholder = notice;
+                return;
+            }
             mapView = new MapView(context) {
                 @Override
                 public boolean dispatchTouchEvent(MotionEvent ev) {
@@ -582,11 +608,12 @@ public class GoogleMapsProvider implements IMapsProvider {
 
         @Override
         public View getView() {
-            return mapView;
+            return hasMap() ? mapView : placeholder;
         }
 
         @Override
         public void getMapAsync(Consumer<IMap> callback) {
+            if (!hasMap()) return;
             mapView.getMapAsync(googleMap -> {
                 callback.accept(new GoogleMapImpl(googleMap));
                 findGlSurfaceView(mapView);
@@ -613,27 +640,27 @@ public class GoogleMapsProvider implements IMapsProvider {
 
         @Override
         public void onPause() {
-            mapView.onPause();
+            if (hasMap()) mapView.onPause();
         }
 
         @Override
         public void onResume() {
-            mapView.onResume();
+            if (hasMap()) mapView.onResume();
         }
 
         @Override
         public void onCreate(Bundle savedInstance) {
-            mapView.onCreate(savedInstance);
+            if (hasMap()) mapView.onCreate(savedInstance);
         }
 
         @Override
         public void onDestroy() {
-            mapView.onDestroy();
+            if (hasMap()) mapView.onDestroy();
         }
 
         @Override
         public void onLowMemory() {
-            mapView.onLowMemory();
+            if (hasMap()) mapView.onLowMemory();
         }
     }
 

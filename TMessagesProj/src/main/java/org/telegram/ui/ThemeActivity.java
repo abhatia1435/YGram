@@ -82,6 +82,7 @@ import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ActionBar.ThemeColors;
 import org.telegram.ui.ActionBar.ThemeDescription;
 import org.telegram.ui.Cells.AppIconsSelectorCell;
+import org.telegram.ui.ygram.LauncherAccents;
 import org.telegram.ui.Cells.BrightnessControlCell;
 import org.telegram.ui.Cells.ChatListCell;
 import org.telegram.ui.Cells.ChatMessageCell;
@@ -167,6 +168,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     @Keep
     private int raiseToListenRow;
     private int confirmVoiceRow = -1;
+    private int hapticsRow = -1, outgoingReplyRow = -1, wifiOriginalRow = -1, hideCameraRow = -1, resumeTopicRow = -1, transferPrefsRow = -1;
     private int hideStoriesRow = -1;
     private int fadeStickerTimeRow = -1;
     private int pauseVoiceRow = -1;
@@ -175,12 +177,20 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     private int starredExperimentRow = -1;
     private int activityExperimentRow = -1;
     private int timedPhotosExperimentRow = -1;
-    private int helpSectionRow = -1, helpHeaderRow = -1, changesRow = -1, disclosureRow = -1, reportRow = -1, diagnosticsRow = -1;
     private int experimentalHeaderRow = -1, previewHoldRow = -1, privateToolsRow = -1;
     private int circleRow = -1, leftRow = -1, tagsRow = -1, savedSwipeRow = -1;
+    private int helpSectionRow = -1, helpHeaderRow = -1, changesRow = -1, disclosureRow = -1, reportRow = -1, diagnosticsRow = -1;
+    private int helpTitle(int position) {
+        if (position == changesRow) return R.string.YGramChanges;
+        if (position == disclosureRow) return R.string.YGramDisclosure;
+        if (position == reportRow) return R.string.YGramReport;
+        return R.string.YGramDiagnostics;
+    }
+
+    private int interfaceStyleRow = -1, titleChoiceRow = -1;
     private int glassRow = -1, barHeaderRow = -1, barInfoRow = -1;
     private int menuOptionsRow = -1;
-    private int stickerScaleRow = -1;
+    private int stickerScaleRow = -1, gifScaleRow = -1;
     private int stopVoiceAutoplayRow = -1;
     private int showSecondsRow = -1;
     private int stopChannelJumpRow = -1;
@@ -261,7 +271,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
     private int appIconHeaderRow;
     @Keep
-    private int appIconSelectorRow;
+    private int appIconSelectorRow, appIconAccentRow;
     private int appIconShadowRow;
 
     private int rowCount;
@@ -583,6 +593,12 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         }
     }
 
+    @Override public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        super.onActivityResultFragment(requestCode, resultCode, data);
+        if (currentType == THEME_TYPE_YGRAM && resultCode == android.app.Activity.RESULT_OK && data != null)
+            org.telegram.ui.ygram.PhaseTools.result(this, requestCode, data.getData(), () -> listAdapter.notifyDataSetChanged());
+    }
+
     private void addYGramNavigationRows() {
         barHeaderRow = rowCount++;
         leftRow = rowCount++;
@@ -593,6 +609,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     }
 
     private void addYGramAppearanceRows() {
+        interfaceStyleRow = rowCount++;
+        titleChoiceRow = rowCount++;
         glassRow = rowCount++;
     }
 
@@ -603,20 +621,22 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     }
 
     private void addYGramMessagesRows() {
+        if (currentType == THEME_TYPE_YGRAM) {
+            hapticsRow = rowCount++;
+            outgoingReplyRow = rowCount++;
+            wifiOriginalRow = rowCount++;
+        hideCameraRow = rowCount++;
+            resumeTopicRow = rowCount++;
+            transferPrefsRow = rowCount++;
+        }
         hideStoriesRow = rowCount++;
         menuOptionsRow = rowCount++;
         stickerScaleRow = rowCount++;
+        gifScaleRow = rowCount++;
         fadeStickerTimeRow = rowCount++;
         showSecondsRow = rowCount++;
         stopChannelJumpRow = rowCount++;
         disableGreetingTapRow = rowCount++;
-    }
-
-    private int helpTitle(int position) {
-        if (position == changesRow) return R.string.YGramChanges;
-        if (position == disclosureRow) return R.string.YGramDisclosure;
-        if (position == reportRow) return R.string.YGramReport;
-        return R.string.YGramDiagnostics;
     }
 
     private void addYGramExperimentalRows() {
@@ -753,10 +773,10 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         starredExperimentRow = -1;
         activityExperimentRow = -1;
         timedPhotosExperimentRow = -1;
-        helpSectionRow = helpHeaderRow = changesRow = disclosureRow = reportRow = diagnosticsRow = -1;
         experimentalHeaderRow = previewHoldRow = privateToolsRow = -1;
         circleRow = leftRow = tagsRow = savedSwipeRow = -1;
-        glassRow = barHeaderRow = barInfoRow = -1;
+        helpSectionRow = helpHeaderRow = changesRow = disclosureRow = reportRow = diagnosticsRow = -1;
+        titleChoiceRow = interfaceStyleRow = glassRow = barHeaderRow = barInfoRow = -1;
         liteModeRow = -1;
         liteModeInfoRow = -1;
 
@@ -770,11 +790,12 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         raiseToSpeakRow = -1;
         raiseToListenRow = -1;
         confirmVoiceRow = -1;
+        hapticsRow = outgoingReplyRow = wifiOriginalRow = hideCameraRow = resumeTopicRow = transferPrefsRow = -1;
         hideStoriesRow = -1;
         fadeStickerTimeRow = -1;
         pauseVoiceRow = -1;
         menuOptionsRow = -1;
-        stickerScaleRow = -1;
+        stickerScaleRow = gifScaleRow = -1;
         stopVoiceAutoplayRow = -1;
         showSecondsRow = -1;
         stopChannelJumpRow = -1;
@@ -799,7 +820,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         createNewThemeRow = -1;
 
         appIconHeaderRow = -1;
-        appIconSelectorRow = -1;
+        appIconSelectorRow = appIconAccentRow = -1;
         appIconShadowRow = -1;
         lastShadowRow = -1;
 
@@ -896,6 +917,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
             appIconHeaderRow = rowCount++;
             appIconSelectorRow = rowCount++;
+            if (YGramOption.available() && LauncherIconController.currentAccent() != null) appIconAccentRow = rowCount++;
             appIconShadowRow = rowCount++;
 
             swipeGestureHeaderRow = rowCount++;
@@ -1359,8 +1381,6 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 presentFragment(new WallpapersListActivity(WallpapersListActivity.TYPE_ALL));
             } else if (position == changeUserColor) {
                 presentFragment(new PeerColorActivity(0).setOnApplied(this));
-            } else if (changesRow >= 0 && position >= changesRow && position <= diagnosticsRow) {
-                org.telegram.ui.ygram.ReleaseHelp.show(this, helpTitle(position));
             } else if (position == ygramSettingsRow) {
                 presentFragment(new ThemeActivity(THEME_TYPE_YGRAM));
             } else if (position == maskPhoneRow || position == confirmCallRow) {
@@ -1380,12 +1400,25 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             } else if (position == tagsRow || position == savedSwipeRow) {
                 ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(
                         position == tagsRow ? YGramOption.FOLDER_TAGS : YGramOption.SAVED_SWIPE));
+            } else if (changesRow >= 0 && position >= changesRow && position <= diagnosticsRow) {
+                org.telegram.ui.ygram.ReleaseHelp.show(this, helpTitle(position));
+            } else if (position == titleChoiceRow) {
+                org.telegram.ui.ygram.ChatTitle.chooseTitle(this);
+            } else if (position == interfaceStyleRow) {
+                org.telegram.ui.ygram.StyleSheet.show(this);
             } else if (position == leftRow) {
                 org.telegram.ui.ygram.ShortcutSheet.show(this, getMessagesController().newsFeedAllowed());
             } else if (position == circleRow) {
                 org.telegram.ui.ygram.RestartPrompt.show(this, R.string.YGramCircle, R.string.YGramLayoutRestartInfo,
                         () -> SharedConfig.toggleYGramOption(YGramOption.CIRCLE_PROFILE));
             } else if (position == glassRow) {
+                if (org.telegram.messenger.ygram.InterfaceStyle.current() != org.telegram.messenger.ygram.InterfaceStyle.TELEGRAM) {
+                    org.telegram.ui.ygram.RestartPrompt.show(this, R.string.YGramGlass, R.string.YGramStyleRestartInfo, () -> {
+                        SharedConfig.toggleYGramOption(YGramOption.FLAT);
+                        org.telegram.utils.glass.GlassEngine.getCurrentGlassSettings();
+                    });
+                    return;
+                }
                 boolean disabling = !YGramOption.FLAT.enabled();
                 org.telegram.ui.ygram.RestartPrompt.show(this, R.string.YGramGlass,
                         disabling ? R.string.YGramFlatRestartInfo : R.string.YGramGlassRestartInfo, () -> {
@@ -1405,6 +1438,18 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 });
             } else if (position == confirmVoiceRow) {
                 ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.CONFIRM_VOICE));
+            } else if (position == hapticsRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.EXTRA_HAPTICS));
+            } else if (position == outgoingReplyRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.OUTGOING_REPLY));
+            } else if (position == wifiOriginalRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.WIFI_ORIGINAL));
+            } else if (position == hideCameraRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.HIDE_CAMERA_TILE));
+            } else if (position == resumeTopicRow) {
+                ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.RESUME_TOPIC));
+            } else if (position == transferPrefsRow) {
+                org.telegram.ui.ygram.PhaseTools.transfer(this);
             } else if (position == hideStoriesRow) {
                 ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.HIDE_STORIES));
             } else if (position == fadeStickerTimeRow) {
@@ -1413,6 +1458,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 ((TextCheckCell) view).setChecked(SharedConfig.toggleYGramOption(YGramOption.PAUSE_VOICE_BACKGROUND));
             } else if (position == menuOptionsRow) {
                 showDialog(org.telegram.ui.ygram.ChatOptionsSheet.menu(this, context, getResourceProvider()));
+            } else if (position == gifScaleRow) {
+                showDialog(org.telegram.ui.ygram.ChatOptionsSheet.gifs(context, getResourceProvider(),
+                        () -> listAdapter.notifyItemChanged(gifScaleRow)));
             } else if (position == stickerScaleRow) {
                 showDialog(org.telegram.ui.ygram.ChatOptionsSheet.stickers(context, currentAccount, getResourceProvider(),
                         () -> listAdapter.notifyItemChanged(stickerScaleRow)));
@@ -2366,6 +2414,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         private final static int TYPE_DEFAULT_THEMES_PREVIEW = 17;
         private final static int TYPE_SAVE_TO_GALLERY = 19;
         private final static int TYPE_APP_ICON = 20;
+        private final static int TYPE_APP_ACCENT = 22;
         private final static int TYPE_CHOOSE_COLOR = 21;
 
         private Context mContext;
@@ -2757,7 +2806,21 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     view = new RadioButtonCell(mContext);
                     break;
                 case TYPE_APP_ICON:
-                    view = new AppIconsSelectorCell(mContext, ThemeActivity.this, currentAccount);
+                    AppIconsSelectorCell icons = new AppIconsSelectorCell(mContext, ThemeActivity.this, currentAccount);
+                    if (YGramOption.available()) icons.onIconChanged = () -> {
+                        boolean show = LauncherIconController.currentAccent() != null;
+                        if (show != (appIconAccentRow >= 0)) {
+                            int position = appIconSelectorRow + 1;
+                            updateRows(false);
+                            if (show) notifyItemInserted(position);
+                            else notifyItemRemoved(position);
+                        } else if (show) notifyItemChanged(appIconAccentRow);
+                    };
+                    view = icons;
+                    break;
+                case TYPE_APP_ACCENT:
+                    view = new LauncherAccents(mContext, () -> notifyItemChanged(appIconSelectorRow));
+                    view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                     break;
                 case TYPE_CHOOSE_COLOR:
                     view = new PeerColorActivity.ChangeNameColorCell(currentAccount, 0, mContext, getResourceProvider());
@@ -2769,12 +2832,26 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         @Override
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
             switch (holder.getItemViewType()) {
+                case TYPE_APP_ACCENT:
+                    ((LauncherAccents) holder.itemView).refresh();
+                    break;
+                case TYPE_APP_ICON:
+                    ((AppIconsSelectorCell) holder.itemView).refreshSelection();
+                    break;
                 case TYPE_TEXT_SETTING: {
                     TextSettingsCell cell = (TextSettingsCell) holder.itemView;
-                    if (changesRow >= 0 && position >= changesRow && position <= diagnosticsRow) {
-                        cell.setText(mContext.getString(helpTitle(position)), position != diagnosticsRow);
+                    if (position == transferPrefsRow) {
+                        cell.setText(mContext.getString(R.string.YGramTransferPrefs), true);
                     } else if (position == ygramSettingsRow) {
                         cell.setText(mContext.getString(R.string.YGramSettings), false);
+                    } else if (changesRow >= 0 && position >= changesRow && position <= diagnosticsRow) {
+                        cell.setText(mContext.getString(helpTitle(position)), position != diagnosticsRow);
+                    } else if (position == titleChoiceRow) {
+                        String title = org.telegram.ui.ygram.ChatTitle.title();
+                        cell.setTextAndValue(mContext.getString(R.string.YGramChatsTitle), title.isEmpty() ? "YGram" : title, true);
+                    } else if (position == interfaceStyleRow) {
+                        cell.setTextAndValue(mContext.getString(R.string.YGramInterfaceStyle),
+                                mContext.getString(org.telegram.ui.ygram.StyleSheet.label(org.telegram.messenger.ygram.InterfaceStyle.current())), true);
                     } else if (position == leftRow) {
                         cell.setTextAndValue(mContext.getString(R.string.YGramLeft),
                                 org.telegram.ui.ygram.ShortcutSheet.current(mContext, getMessagesController().newsFeedAllowed()), true);
@@ -2810,6 +2887,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         cell.setText(getString("ImportContacts", R.string.ImportContacts), true);
                     } else if (position == menuOptionsRow) {
                         cell.setText(cell.getContext().getString(R.string.YGramMessageMenu), true);
+                    } else if (position == gifScaleRow) {
+                        cell.setTextAndValue(cell.getContext().getString(R.string.YGramGifSize),
+                                YGramOption.stickerPercent(SharedConfig.ygramGifStep) + "%", false, true);
                     } else if (position == stickerScaleRow) {
                         cell.setTextAndValue(cell.getContext().getString(R.string.YGramStickerSize),
                                 YGramOption.stickerPercent(SharedConfig.ygramStickerStep) + "%", false, true);
@@ -2891,6 +2971,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         headerCell.setText(getString("BubbleRadius", R.string.BubbleRadius));
                     } else if (position == privacyHeaderRow) {
                         headerCell.setText(getString(R.string.PrivacySettings));
+                    } else if (position == helpHeaderRow) {
+                        headerCell.setText(getString(R.string.Support));
                     } else if (position == barHeaderRow) {
                         headerCell.setText(mContext.getString(R.string.YGramBar));
                     } else if (position == swipeGestureHeaderRow) {
@@ -2899,8 +2981,6 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         headerCell.setText(getString("SelectTheme", R.string.SelectTheme));
                     } else if (position == appIconHeaderRow) {
                         headerCell.setText(getString(R.string.AppIcon));
-                    } else if (position == helpHeaderRow) {
-                        headerCell.setText(getString(R.string.Support));
                     } else if (position == experimentalHeaderRow) {
                         headerCell.setText(headerCell.getContext().getString(R.string.YGramExperimental));
                     } else if (position == otherHeaderRow) {
@@ -2952,10 +3032,20 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                                 textCheckCell.getContext().getString(R.string.YGramCircleInfo), YGramOption.CIRCLE_PROFILE.enabled(), true, false);
                     } else if (position == glassRow) {
                         textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramGlass),
-                                textCheckCell.getContext().getString(R.string.YGramGlassInfo), !YGramOption.FLAT.enabled(), true, false);
+                                textCheckCell.getContext().getString(org.telegram.messenger.ygram.InterfaceStyle.current() == org.telegram.messenger.ygram.InterfaceStyle.TELEGRAM ? R.string.YGramGlassInfo : R.string.YGramEffectsInfo), !YGramOption.FLAT.enabled(), true, false);
                     } else if (position == confirmVoiceRow) {
                         textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramConfirmVoice),
                                 textCheckCell.getContext().getString(R.string.YGramConfirmVoiceInfo), YGramOption.CONFIRM_VOICE.enabled(), true, true);
+                    } else if (position == hapticsRow) {
+                        textCheckCell.setTextAndValueAndCheck(mContext.getString(R.string.YGramHaptics), mContext.getString(R.string.YGramHapticsInfo), YGramOption.EXTRA_HAPTICS.enabled(), true, true);
+                    } else if (position == outgoingReplyRow) {
+                        textCheckCell.setTextAndValueAndCheck(mContext.getString(R.string.YGramOutgoingReply), mContext.getString(R.string.YGramOutgoingReplyInfo), YGramOption.OUTGOING_REPLY.enabled(), true, true);
+                    } else if (position == wifiOriginalRow) {
+                        textCheckCell.setTextAndValueAndCheck(mContext.getString(R.string.YGramWifiOriginal), mContext.getString(R.string.YGramWifiOriginalInfo), YGramOption.WIFI_ORIGINAL.enabled(), true, true);
+                    } else if (position == hideCameraRow) {
+                        textCheckCell.setTextAndValueAndCheck(mContext.getString(R.string.YGramHideCamera), mContext.getString(R.string.YGramHideCameraInfo), YGramOption.HIDE_CAMERA_TILE.enabled(), true, true);
+                    } else if (position == resumeTopicRow) {
+                        textCheckCell.setTextAndValueAndCheck(mContext.getString(R.string.YGramResumeTopic), mContext.getString(R.string.YGramResumeTopicInfo), YGramOption.RESUME_TOPIC.enabled(), true, true);
                     } else if (position == hideStoriesRow) {
                         textCheckCell.setTextAndValueAndCheck(textCheckCell.getContext().getString(R.string.YGramHideStories),
                                 textCheckCell.getContext().getString(R.string.YGramHideStoriesInfo), YGramOption.HIDE_STORIES.enabled(), true, true);
@@ -3111,7 +3201,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
         @Override
         public int getItemViewType(int position) {
-            if (position == menuOptionsRow || position == stickerScaleRow || position == scheduleFromRow || position == distanceRow ||
+            if (position == menuOptionsRow || position == stickerScaleRow || position == gifScaleRow || position == scheduleFromRow || position == distanceRow ||
                     position == scheduleToRow || position == scheduleUpdateLocationRow ||
                     position == contactsReimportRow || position == contactsSortRow ||
                     position == bluetoothScoRow || position == searchEngineRow) {
@@ -3121,7 +3211,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             } else if (position == themeInfoRow || position == nightTypeInfoRow || position == scheduleFromToInfoRow ||
                     position == settings2Row || position == newThemeInfoRow || position == chatListInfoRow || position == bubbleRadiusInfoRow ||
                     position == saveToGallerySectionRow || position == appIconShadowRow || position == lastShadowRow || position == stickersSectionRow ||
-                    position == mediaSoundSectionRow || position == otherSectionRow || position == helpSectionRow) {
+                    position == helpSectionRow || position == mediaSoundSectionRow || position == otherSectionRow) {
                 return TYPE_SHADOW;
             } else if (position == nightDisabledRow || position == nightScheduledRow || position == nightAutomaticRow || position == nightSystemDefaultRow) {
                 return TYPE_THEME_TYPE;
@@ -3129,11 +3219,11 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     position == settingsRow || position == themeHeaderRow || position == textSizeHeaderRow ||
                     position == privacyHeaderRow || position == barHeaderRow || position == chatListHeaderRow || position == bubbleRadiusHeaderRow || position == swipeGestureHeaderRow ||
                     position == selectThemeHeaderRow || position == appIconHeaderRow || position == mediaSoundHeaderRow ||
-                    position == experimentalHeaderRow || position == otherHeaderRow || position == helpHeaderRow) {
+                    position == helpHeaderRow || position == experimentalHeaderRow || position == otherHeaderRow) {
                 return TYPE_HEADER;
             } else if (position == automaticBrightnessRow) {
                 return TYPE_BRIGHTNESS;
-            } else if (position == pauseVoiceRow || position == hideStoriesRow || position == fadeStickerTimeRow ||
+            } else if (position == hapticsRow || position == outgoingReplyRow || position == wifiOriginalRow || position == hideCameraRow || position == resumeTopicRow || position == pauseVoiceRow || position == hideStoriesRow || position == fadeStickerTimeRow ||
                     position == maskPhoneRow || position == confirmCallRow || position == starredExperimentRow || position == activityExperimentRow || position == timedPhotosExperimentRow || position == previewHoldRow || position == privateToolsRow || position == tagsRow || position == savedSwipeRow || position == circleRow || position == glassRow || position == confirmVoiceRow || position == stopVoiceAutoplayRow || position == showSecondsRow ||
                     position == stopChannelJumpRow || position == disableGreetingTapRow ||
                     position == scheduleLocationRow || position == sendByEnterRow ||
@@ -3155,7 +3245,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             } else if (position == backgroundRow || position == editThemeRow || position == createNewThemeRow ||
                         position == liteModeRow || position == stickersRow || position == speechRow) {
                 return TYPE_TEXT_PREFERENCE;
-            } else if (position == ygramSettingsRow || position == leftRow || (changesRow >= 0 && position >= changesRow && position <= diagnosticsRow)) {
+            } else if ((changesRow >= 0 && position >= changesRow && position <= diagnosticsRow) || position == interfaceStyleRow || position == titleChoiceRow || position == transferPrefsRow || position == ygramSettingsRow || position == leftRow) {
                 return TYPE_TEXT_SETTING;
             } else if (position == swipeGestureRow) {
                 return TYPE_SWIPE_GESTURE;
@@ -3165,6 +3255,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 return TYPE_DEFAULT_THEMES_PREVIEW;
             } else if (position == saveToGalleryOption1Row || position == saveToGalleryOption2Row) {
                 return TYPE_SAVE_TO_GALLERY;
+            } else if (position == appIconAccentRow) {
+                return TYPE_APP_ACCENT;
             } else if (position == appIconSelectorRow) {
                 return TYPE_APP_ICON;
             } else if (position == changeUserColor) {
@@ -3184,7 +3276,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     public ArrayList<ThemeDescription> getThemeDescriptions() {
         ArrayList<ThemeDescription> themeDescriptions = new ArrayList<>();
 
-        themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_CELLBACKGROUNDCOLOR, new Class[]{TextSettingsCell.class, TextCheckCell.class, HeaderCell.class, BrightnessControlCell.class, ThemeTypeCell.class, TextSizeCell.class, BubbleRadiusCell.class, ChatListCell.class, NotificationsCheckCell.class, ThemesHorizontalListCell.class, TintRecyclerListView.class, TextCell.class, PeerColorActivity.ChangeNameColorCell.class, SwipeGestureSettingsView.class, DefaultThemesPreviewCell.class, AppIconsSelectorCell.class}, null, null, null, Theme.key_windowBackgroundWhite));
+        themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_CELLBACKGROUNDCOLOR, new Class[]{TextSettingsCell.class, TextCheckCell.class, HeaderCell.class, BrightnessControlCell.class, ThemeTypeCell.class, TextSizeCell.class, BubbleRadiusCell.class, ChatListCell.class, NotificationsCheckCell.class, ThemesHorizontalListCell.class, TintRecyclerListView.class, TextCell.class, PeerColorActivity.ChangeNameColorCell.class, SwipeGestureSettingsView.class, DefaultThemesPreviewCell.class, AppIconsSelectorCell.class, LauncherAccents.class}, null, null, null, Theme.key_windowBackgroundWhite));
 
         themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_LISTGLOWCOLOR, null, null, null, null, Theme.key_actionBarDefault));
 

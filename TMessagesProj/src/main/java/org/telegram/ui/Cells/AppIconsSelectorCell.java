@@ -56,6 +56,11 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
     private List<LauncherIconController.LauncherIcon> availableIcons = new ArrayList<>();
     private LinearLayoutManager linearLayoutManager;
     private int currentAccount;
+    public Runnable onIconChanged;
+
+    public void refreshSelection() {
+        updateIconsVisibility();
+    }
 
     public AppIconsSelectorCell(Context context, BaseFragment fragment, int currentAccount) {
         super(context);
@@ -135,6 +140,10 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
             linearLayoutManager.startSmoothScroll(smoothScroller);
 
             LauncherIconController.setIcon(icon);
+            if (onIconChanged != null) {
+                onIconChanged.run();
+                if (icon != LauncherIconController.LauncherIcon.DEFAULT) getAdapter().notifyItemChanged(0);
+            }
             holderView.setSelected(true, true);
 
             for (int i = 0; i < getChildCount(); i++) {
@@ -288,7 +297,9 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
         }
 
         private void bind(LauncherIconController.LauncherIcon icon) {
-            iconView.setImageResource(icon.background);
+            LauncherIconController.Accent accent = icon == LauncherIconController.LauncherIcon.DEFAULT
+                    ? LauncherIconController.currentAccent() : null;
+            iconView.setImageResource(accent == null ? icon.background : accent.background);
 
             MarginLayoutParams params = (MarginLayoutParams) titleView.getLayoutParams();
             if (icon.premium && !UserConfig.hasPremiumOnAccounts()) {

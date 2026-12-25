@@ -71,7 +71,7 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
 
         ScaleStateListAnimator.apply(this);
         if (!isSubButton) {
-            setOutlineProvider(ViewOutlineProviderImpl.BOUNDS_OVAL);
+            setOutlineProvider(org.telegram.messenger.ygram.InterfaceStyle.material() ? android.view.ViewOutlineProvider.BACKGROUND : ViewOutlineProviderImpl.BOUNDS_OVAL);
             setTranslationZ(dpf2(0.5f));
         }
 
@@ -96,7 +96,7 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             iBlur3Background = new BlurredBackgroundDrawable(iBlur3SourceColor);
             iBlur3Background.setColorProvider(iBlur3ColorProviderTabs);
             iBlur3Background.setStrokeWidth(dpf2(0.4f), dpf2(0.4f));
-            iBlur3Background.setRadius(dp(18));
+            iBlur3Background.setRadius(dp(org.telegram.messenger.ygram.InterfaceStyle.material() ? 12 : 18));
             iBlur3Background.setPadding(dp(5.66f));
         }
 
@@ -179,7 +179,7 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             }
             invalidate();
 
-            int rad = dp(18);
+            int rad = dp(org.telegram.messenger.ygram.InterfaceStyle.material() ? 12 : 18);
             int pressedColor = Theme.getColor(Theme.key_listSelector, resourcesProvider);
             if (recolorBackground) {
                 if (pressedColor != themedBackgroundPressedColor) {
@@ -210,7 +210,8 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
             } else {
                 themedBackgroundColor = color;
                 themedBackgroundPressedColor = pressedColor;
-                setBackground(themedBackground = Theme.createSimpleSelectorCircleDrawable(dp(48), color, pressedColor));
+                setBackground(themedBackground = org.telegram.messenger.ygram.InterfaceStyle.material() ? Theme.createSimpleSelectorRoundRectDrawable(dp(16), color, pressedColor)
+                        : Theme.createSimpleSelectorCircleDrawable(dp(48), color, pressedColor));
             }
         }
     }

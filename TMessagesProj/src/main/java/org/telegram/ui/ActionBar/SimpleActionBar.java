@@ -168,18 +168,22 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         createButtonsGlass();
     }
 
+    private static int headerCorner() {
+        return dp(org.telegram.messenger.ygram.InterfaceStyle.material() ? 15 : 23);
+    }
+
     private void createButtonsGlass() {
         final BlurredBackgroundDrawableViewFactory factory = buttonsGlassFactory != null ? buttonsGlassFactory : glassFactory;
         if (factory == null) {
             return;
         }
         final BlurredBackgroundColorProvider buttonsColors = buttonsGlassColorProvider != null ? buttonsGlassColorProvider : glassColorProvider;
-        glassBack = factory.create(this).setColorProvider(buttonsColors).setRadius(dp(23)).setPadding(dp(6));
-        glassMenu = factory.create(this).setColorProvider(buttonsColors).setRadius(dp(23)).setPadding(dp(6));
-        glassDone = factory.create(this).setColorProvider(buttonsColors).setRadius(dp(23)).setPadding(dp(6));
-        glassSearchClose = factory.create(this).setColorProvider(buttonsColors).setRadius(dp(23)).setPadding(dp(6));
-        glassTitle = titleGlass ? factory.create(this).setColorProvider(buttonsColors).setRadius(dp(23)).setPadding(dp(6)) : null;
-        glassMenuRadius = dp(23);
+        glassBack = factory.create(this).setColorProvider(buttonsColors).setRadius(headerCorner()).setPadding(dp(6));
+        glassMenu = factory.create(this).setColorProvider(buttonsColors).setRadius(headerCorner()).setPadding(dp(6));
+        glassDone = factory.create(this).setColorProvider(buttonsColors).setRadius(headerCorner()).setPadding(dp(6));
+        glassSearchClose = factory.create(this).setColorProvider(buttonsColors).setRadius(headerCorner()).setPadding(dp(6));
+        glassTitle = titleGlass ? factory.create(this).setColorProvider(buttonsColors).setRadius(headerCorner()).setPadding(dp(6)) : null;
+        glassMenuRadius = headerCorner();
         invalidate();
     }
 
@@ -313,7 +317,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
         if (factory == null) {
             return null;
         }
-        return factory.create(owner).setColorProvider(glassColorProvider).setRadius(dp(23)).setPadding(dp(6));
+        return factory.create(owner).setColorProvider(glassColorProvider).setRadius(headerCorner()).setPadding(dp(6));
     }
 
     /* Menu overlay */
@@ -561,7 +565,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             // a menu growing out of the pill takes over its glass
             final boolean pillInOverlay = isMenuPillInOverlay();
             if (alpha > 0 && menuPillRect.width() > 0) {
-                final float radius = menuPillRect.height() / 2f;
+                final float radius = Math.min(headerCorner(), menuPillRect.height() / 2f);
                 if (Math.abs(radius - glassMenuRadius) > 0.5f) {
                     glassMenuRadius = radius;
                     glassMenu.setRadius(radius);
@@ -1342,7 +1346,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
 
             actionModeTitle = new AnimatedTextView(getContext(), true, true, true);
             actionModeTitle.setTextSize(dp(18));
-            actionModeTitle.setTypeface(AndroidUtilities.bold());
+            actionModeTitle.setTypeface(AndroidUtilities.heading());
             actionModeTitle.setTextColor(itemsActionModeColor);
             actionModeTitle.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
             actionModeTitle.setEllipsizeByGradient(true);
@@ -2255,7 +2259,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             }
             final SimpleTextView view = new SimpleTextView(getContext());
             view.setGravity(Gravity.CENTER);
-            view.setTypeface(AndroidUtilities.bold());
+            view.setTypeface(AndroidUtilities.heading());
             view.setTextSize(17);
             view.setTextColor(titleColor);
             view.setEmojiColor(titleColor);

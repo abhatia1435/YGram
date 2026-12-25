@@ -58,10 +58,12 @@ public final class ExportService extends Service {
                 new Intent(this, Progress.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags);
         PendingIntent cancel = PendingIntent.getService(this, current.token.hashCode(),
                 new Intent(this, ExportService.class).setAction("cancel").putExtra("token", current.token), flags);
+        int percent = current.copyPercent();
         return new NotificationCompat.Builder(this, NotificationsController.OTHER_NOTIFICATIONS_CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle(getString(R.string.YGramExportChat)).setContentText(current.status())
-                .setProgress(0, 0, true).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(true)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(current.status()))
+                .setProgress(100, Math.max(0, percent), percent < 0).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(true)
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.Cancel), cancel)
                 .build();
     }
@@ -84,7 +86,8 @@ public final class ExportService extends Service {
                 Notification done = new NotificationCompat.Builder(this, NotificationsController.OTHER_NOTIFICATIONS_CHANNEL)
                         .setSmallIcon(android.R.drawable.stat_sys_download_done).setAutoCancel(true)
                         .setContentTitle(getString(success ? R.string.YGramFinished : R.string.YGramFailed))
-                        .setContentText(current.status()).build();
+                        .setContentText(current.status())
+                        .setStyle(new NotificationCompat.BigTextStyle().bigText(current.status())).build();
                 ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(ID + 1, done);
             } catch (RuntimeException ignored) {}
         }
@@ -107,7 +110,7 @@ public final class ExportService extends Service {
         private AlertDialog dialog;
         private final Runnable tick = new Runnable() {
             @Override public void run() {
-                if (current != ChatExport.active.get() || isFinishing()) {
+                if (current != ChatExport.active.get() || !current.ownsSession() || isFinishing()) {
                     finish();
                     return;
                 }
@@ -119,7 +122,7 @@ public final class ExportService extends Service {
         @Override protected void onCreate(Bundle saved) {
             super.onCreate(saved);
             current = ChatExport.active.get();
-            if (current == null) {
+            if (current == null || !current.ownsSession()) {
                 finish();
                 return;
             }

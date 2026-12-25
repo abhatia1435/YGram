@@ -58,6 +58,10 @@ public class TextCheckCell extends FrameLayout {
     private int animatedColorBackground;
     private float animationProgress;
     private Paint animationPaint;
+    private static int switchInset() {
+        return org.telegram.messenger.ygram.InterfaceStyle.material() ? 86 : 70;
+    }
+
     private float lastTouchX;
     private ObjectAnimator animator;
     private boolean drawCheckRipple;
@@ -109,10 +113,12 @@ public class TextCheckCell extends FrameLayout {
         textView.setSingleLine(true);
         textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
         textView.setEllipsize(TextUtils.TruncateAt.END);
-        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 70 : padding, 0, LocaleController.isRTL ? padding : 70, 0));
+        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? switchInset() : padding, 0, LocaleController.isRTL ? padding : switchInset(), 0));
 
         valueTextView = new TextView(context);
-        ThemeBind.textColor(valueTextView, dialog ? Theme.key_dialogIcon : Theme.key_windowBackgroundWhiteGrayText2, resourcesProvider);
+        if (!dialog && org.telegram.messenger.ygram.InterfaceStyle.current() != org.telegram.messenger.ygram.InterfaceStyle.TELEGRAM) {
+            ThemeBind.textColor(valueTextView, ThemeBind.blend(Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhiteBlackText, .69f), resourcesProvider);
+        } else ThemeBind.textColor(valueTextView, dialog ? Theme.key_dialogIcon : Theme.key_windowBackgroundWhiteGrayText2, resourcesProvider);
         valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         valueTextView.setLines(1);
@@ -120,11 +126,13 @@ public class TextCheckCell extends FrameLayout {
         valueTextView.setSingleLine(true);
         valueTextView.setPadding(0, 0, 0, 0);
         valueTextView.setEllipsize(TextUtils.TruncateAt.END);
-        addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 70 : padding, 35, LocaleController.isRTL ? padding : 70, 0));
+        addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? switchInset() : padding, 35, LocaleController.isRTL ? padding : switchInset(), 0));
 
         checkBox = new Switch(context, resourcesProvider);
         checkBox.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-        addView(checkBox, LayoutHelper.createFrame(37, 20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
+        boolean material = org.telegram.messenger.ygram.InterfaceStyle.material();
+        checkBox.setMaterialTrack(material);
+        addView(checkBox, LayoutHelper.createFrame(material ? 52 : 37, material ? 32 : 20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
 
         setClipChildren(false);
 
@@ -188,14 +196,16 @@ public class TextCheckCell extends FrameLayout {
 
         textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
         removeView(textView);
-        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 70 : padding, 0, LocaleController.isRTL ? padding : 70, 0));
+        addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? switchInset() : padding, 0, LocaleController.isRTL ? padding : switchInset(), 0));
 
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         removeView(valueTextView);
         addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 64 : padding, 36, LocaleController.isRTL ? padding : 64, 0));
 
         removeView(checkBox);
-        addView(checkBox, LayoutHelper.createFrame(37, 20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
+        boolean material = org.telegram.messenger.ygram.InterfaceStyle.material();
+        checkBox.setMaterialTrack(material);
+        addView(checkBox, LayoutHelper.createFrame(material ? 52 : 37, material ? 32 : 20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
     }
 
     public void setColors(int key, int switchKey, int switchKeyChecked, int switchThumb, int switchThumbChecked) {
@@ -218,6 +228,7 @@ public class TextCheckCell extends FrameLayout {
 
     @Override
     public void setPressed(boolean pressed) {
+        if (!pressed && isPressed()) lastRelease = android.os.SystemClock.uptimeMillis();
         if (drawCheckRipple) {
             checkBox.setDrawRipple(pressed);
         }
@@ -302,7 +313,16 @@ public class TextCheckCell extends FrameLayout {
         }
     }
 
+    // RecyclerListView clears pressed immediately before delivering a delayed click.
+    private long lastRelease = -1000;
+
     public void setChecked(boolean checked) {
+        boolean userClick = isPressed() || android.os.SystemClock.uptimeMillis() - lastRelease < 100;
+        lastRelease = -1000;
+        if (checked != checkBox.isChecked() && isShown() && userClick
+                && org.telegram.messenger.ygram.InterfaceStyle.material()) {
+            org.telegram.ui.ygram.TabFeedback.toggle(this, checked);
+        }
         checkBox.setChecked(checked, true);
     }
 
@@ -448,7 +468,7 @@ public class TextCheckCell extends FrameLayout {
             imageView.setScaleType(ImageView.ScaleType.CENTER);
             addView(imageView, LayoutHelper.createFrame(29, 29, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL, 19, 0, 19, 0));
             padding = AndroidUtilities.dp(65);
-            ((MarginLayoutParams)textView.getLayoutParams()).leftMargin = LocaleController.isRTL ? 70 : padding;
+            ((MarginLayoutParams)textView.getLayoutParams()).leftMargin = LocaleController.isRTL ? switchInset() : padding;
             ((MarginLayoutParams)textView.getLayoutParams()).rightMargin = LocaleController.isRTL ? padding: 70;
         }
         imageView.setVisibility(VISIBLE);

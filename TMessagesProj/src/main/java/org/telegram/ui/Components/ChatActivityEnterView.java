@@ -4238,7 +4238,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             attachButton.setImageResource(R.drawable.msg_input_attach2);
             ThemeBind.selectorBackground(attachButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
             messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT));
-            attachButton.setOnClickListener(v -> {
+        attachButton.setOnClickListener(v -> {
                 if (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress() || attachLayoutPaddingAlpha == 0f) {
                     return;
                 }
@@ -17024,6 +17024,10 @@ public class ChatActivityEnterView extends FrameLayout implements
                 return org.telegram.messenger.ygram.YGramOption.available() && parentFragment != null
                         && !parentFragment.isSecretChat() && !isInScheduleMode()
                         && (parentFragment.getCurrentChat() == null || ChatObject.canSendStickers(parentFragment.getCurrentChat()));
+            }
+
+            @Override public void selectGifs(java.util.List<TLRPC.Document> gifs) {
+                if (canConvertGif()) org.telegram.ui.ygram.GifPack.open(parentFragment, gifs);
             }
 
             @Override public void sendGifSticker(TLRPC.Document gif) {
