@@ -1,0 +1,67 @@
+name: Android validation
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Provision Android packages
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-36' 'platform-tools' 'build-tools;36.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - name: Verify wrapper and initialize pinned dependencies
+        run: |
+          echo '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
+          test ! -e ygram.properties
+          test ! -e TMessagesProj_App/src/debug/google-services.json
+          for script in scripts/*.sh; do bash -n "$script"; done
+          # tinyasr models are for rebuilding libtgrust, which Telegram ships precompiled.
+          git submodule update --init --recursive --depth 1 --jobs 4 -- . ':(exclude)TMessagesProj/jni/tinyasr'
+          git submodule status --recursive
+          df -h .
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - name: Run existing JVM regression tests
+        run: ./gradlew --max-workers=3 -PygramAbi=arm64-v8a :TMessagesProj:testDebugUnitTest
+      - name: Build compilation-only YGram Beta
+        run: bash scripts/build-debug.sh arm64-v8a
+      - name: Verify identity, SDK levels, signing and native libraries
+        run: |
+          bash scripts/verify-apk.sh
+          mkdir -p artifacts
+          cp TMessagesProj_App/build/outputs/apk/afat/debug/app.apk artifacts/YGram-beta-compile-only-arm64.apk
+          cd artifacts
+          echo "revision=$GITHUB_SHA" > build-info.txt
+          echo "mode=compile-only" >> build-info.txt
+          sha256sum *.apk | tee SHA256SUMS.txt
+      # Publish a compile-only artifact only during an explicit manual validation.
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: YGram-compile-only-arm64-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3

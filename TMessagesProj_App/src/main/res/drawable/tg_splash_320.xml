@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp" android:height="288dp"
+    android:viewportWidth="288" android:viewportHeight="288">
+    <!-- The system mask and welcome animation share a centered 150dp badge. -->
+    <path android:pathData="M144,69a75,75 0,1 1,0 150a75,75 0,1 1,0 -150Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="69" android:startY="69"
+                android:endX="219" android:endY="219" android:startColor="#41CDF6"
+                android:centerColor="#168FED" android:endColor="#2657CF" />
+        </aapt:attr>
+    </path>
+    <group android:translateX="69" android:translateY="69"
+        android:scaleX="2.083333" android:scaleY="2.083333">
+        <path android:pathData="M36,39.5 V52" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:strokeWidth="12.5" android:strokeColor="#B2DCFF" />
+        <path android:pathData="M36,39.5 L48.6,23.5" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:strokeWidth="12.5" android:strokeColor="#8CD2FF" />
+        <path android:pathData="M36,39.5 L39,35.7" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:strokeWidth="12.5" android:strokeColor="#2400446A" />
+        <path android:pathData="M23.4,24.35 L36,40.35" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:strokeWidth="12.5" android:strokeColor="#35044473" />
+        <path android:pathData="M23.4,23.5 L36,39.5" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:strokeWidth="12.5" android:strokeColor="#FFFFFF" />
+    </group>
+</vector>

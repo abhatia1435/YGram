@@ -1,0 +1,3 @@
+<resources>
+    <item type="drawable" name="ygram_icon">@drawable/ygram_badge</item>
+</resources>

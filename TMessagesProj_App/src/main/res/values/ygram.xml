@@ -1,0 +1,6 @@
+<resources>
+    <bool name="ygram_branding">true</bool>
+    <item type="drawable" name="account_icon">@drawable/ygram_badge</item>
+    <string name="account_type" translatable="false">com.abhatia1435.ygram</string>
+    <string name="ygram_label" translatable="false">@string/AppName</string>
+</resources>

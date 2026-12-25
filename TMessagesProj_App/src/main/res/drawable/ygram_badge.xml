@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/icon_background_sa" android:width="48dp" android:height="48dp" android:gravity="fill" />
+    <item android:drawable="@drawable/ygram_layered" android:width="48dp" android:height="48dp" android:gravity="fill" />
+</layer-list>

@@ -1,0 +1,5 @@
+<resources>
+    <!-- AGP also generates these two upstream header vectors specifically for API 24+. -->
+    <item type="drawable" name="telegram_logo">@drawable/ygram_wordmark</item>
+    <item type="drawable" name="telegram_logo_2">@drawable/ygram_wordmark</item>
+</resources>

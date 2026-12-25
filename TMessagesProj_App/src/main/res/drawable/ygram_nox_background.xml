@@ -1,0 +1,9 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient android:angle="225" android:startColor="#20374F"
+                android:endColor="#080D1C" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ygram_nox_sky" />
+</layer-list>

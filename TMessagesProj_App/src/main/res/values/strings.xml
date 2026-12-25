@@ -1,0 +1,7 @@
+<resources>
+    <string name="AppName">YGram</string>
+    <string name="AppNameBeta">YGram Beta</string>
+    <string name="Page1Title">YGram</string>
+    <string name="Page1Message">An independent client for **Telegram**.\nUse your existing account to sign in.</string>
+    <string name="TelegramVersion">YGram for Android %1$s</string>
+</resources>

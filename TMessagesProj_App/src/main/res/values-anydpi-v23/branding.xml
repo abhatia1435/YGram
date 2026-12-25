@@ -1,0 +1,14 @@
+<resources>
+    <!-- Prefer YGram vectors over density-specific upstream bitmaps. -->
+    <item type="drawable" name="telegram_logo">@drawable/ygram_wordmark</item>
+    <item type="drawable" name="telegram_logo_2">@drawable/ygram_wordmark</item>
+    <item type="drawable" name="intro_tg_plane">@drawable/ygram_intro_mark</item>
+    <item type="drawable" name="notification">@drawable/ygram_mark</item>
+    <item type="mipmap" name="icon_foreground_sa">@drawable/ygram_foreground</item>
+    <item type="mipmap" name="icon_3_foreground_sa">@drawable/ygram_foreground</item>
+    <item type="mipmap" name="icon_5_foreground_sa">@drawable/ygram_foreground</item>
+    <item type="mipmap" name="icon_6_foreground_sa">@drawable/ygram_foreground_solid</item>
+    <item type="mipmap" name="icon_4_foreground_sa">@drawable/ygram_foreground_frost</item>
+    <item type="mipmap" name="icon_2_foreground_sa">@drawable/ygram_foreground_nox</item>
+    <item type="mipmap" name="icon_2_background_sa">@drawable/ygram_nox_background</item>
+</resources>
