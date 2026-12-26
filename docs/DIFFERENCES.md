@@ -4,7 +4,7 @@ This list describes YGram’s changes relative to its pinned upstream revision. 
 
 | Area | YGram changes |
 | --- | --- |
-| Interface | Choose Material 3 Expressive or the classic Telegram interface. Both follow your Telegram palette. |
+| Interface | Choose Material 3 Expressive or the classic Telegram interface. Both follow your Telegram palette. Shaped archive avatars use matching foreground and background outlines. |
 | Settings | Settings → YGram Settings (under Chat Settings in 0.1.0) collects the same controls available in context, including Message menu and its reorder page. Support offers release notes, privacy limitations, a public issue link and an opt-in diagnostic preview. |
 | Navigation | Profile account swipes with section retention, separate Profile circle, selectable default/Saved/Starred/Activity shortcut, filled icons and restart confirmation. |
 | Chats | Optional solid tab tags, sticker size and fading times, message seconds, download progress, hidden Stories and playback preferences. |

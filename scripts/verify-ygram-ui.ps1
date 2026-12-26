@@ -415,3 +415,14 @@ if ($lines.Count -ne 2 -or $lines[0] -notmatch 'independent.*Telegram API' -or
     ($lines | Where-Object { $_.Length -gt 36 -or !$_.Trim() })) {
     throw 'Keep the independent client disclosure and sign-in prompt on two short lines.'
 }
+
+# UI-ARCHIVE-01: the visible archive foreground must cover a shaped avatar base.
+$avatar = Get-Content -Raw "$ui/Components/AvatarDrawable.java"
+$archiveForeground = [regex]::Match($avatar, '(?s)if \(archivedAvatarProgress != 0\) \{(.+?)if \(Theme\.dialogs_archiveAvatarDrawableRecolored\)').Groups[1].Value
+if ($archiveForeground -notmatch 'if \(roundRadius > 0\)' -or
+    $archiveForeground -notmatch 'drawRoundRect\(' -or
+    $archiveForeground -notmatch 'roundRadius \* archivedAvatarProgress' -or
+    $archiveForeground -notmatch 'size / 2\.0f \* archivedAvatarProgress') {
+    throw 'UI-ARCHIVE-01: archive foreground must match the avatar outline and preserve circular reveal.'
+}
+"Validated UI-ARCHIVE-01 archive outline guard. Device checks are separate."

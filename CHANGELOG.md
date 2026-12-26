@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Match the Archived Chats foreground to shaped avatars, removing exposed blue corners while preserving the classic circular reveal.
+
 ## [0.2.0](https://github.com/abhatia1435/YGram/releases/tag/v0.2.0) · Material 3 Expressive
 
 - Choose Material 3 Expressive or keep Telegram’s default look. Both use Telegram’s colors and icons. Google Sans highlights Material titles.

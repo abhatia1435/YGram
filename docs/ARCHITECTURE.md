@@ -16,4 +16,6 @@ The app depends on the shared library. The regular app's application ID controls
 
 The Google Services plugin processes the selected Firebase client. PushListenerController obtains a token. GcmPushListenerService receives token changes and messages. Registration proceeds through sendRegistrationToServer and MessagesController.registerForPush for each active account. Delivery requires independent device verification.
 
+AvatarDrawable draws the archive foreground with the same rounded outline as its base when a custom radius is set; the stock circular path is unchanged. UI-ARCHIVE-01 covers the archive reveal boundary.
+
 Keep future YGram code in a focused package. Reuse existing navigation, account lifecycle, storage and dispatch queues. Keep disk/network work off the UI thread. Respect typography, localization, TalkBack, theme changes and multiple accounts. Preserve native interfaces and upstream resources during sync.
