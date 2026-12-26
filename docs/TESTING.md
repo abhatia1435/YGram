@@ -23,6 +23,18 @@ Record candidate revision and hash, device and OS, passes, failures, cleanup and
 
 Use the combined private ARM64 APK for a clean test on a separate Android phone. Verify the local checksum before transferring over USB. Install from Files and revoke temporary install access afterwards. Keep the beta private. Never upload it to a public release, a shared drive or an issue. For updates verify the original package and signing certificate before installation. An app with a different identity or signer is a separate install or needs a migration plan. Do not uninstall a working app to resolve a mismatch.
 
+## Archive avatar regression (UI-ARCHIVE-01)
+
+Use a synthetic archived chat on an authorized test account. Record the original style, theme, account and archive visibility for cleanup.
+
+1. Select Material 3 Expressive, accept the native restart, select a dark theme and open Chats with the archive row visible. The archive foreground must fill its rounded-square base without blue corners.
+2. Hide and reveal Archive with the existing gestures. Interrupt and reverse the reveal at several points: the foreground must stay centered, remain inside the base and cover it fully when settled. Open Archive, return with Back, scroll the row off/on screen and repeat.
+3. Repeat in light theme and classic Telegram style, with Glass enabled/disabled where supported. Classic circular archive, normal, Saved and Replies avatars must retain their existing shapes.
+4. Repeat after background/resume, account switch and restart. Check larger text, cutouts, TalkBack and first/last rows. Compare transition frame timing and retained memory with the previous candidate.
+5. Restore the original settings and account, and unarchive the synthetic chat. Record candidate revision/hash and every blocked check privately.
+
+The source guard detects the original unconditional circular foreground. It does not establish visual correctness or animation smoothness on a device. Candidate device acceptance remains open until this recipe passes.
+
 ## Common gates
 
 Record the commit, configuration mode, ABI, Android version, result and first relevant failure for each gate. Mark unexecuted steps pending. Public CI uses placeholders and no user accounts.

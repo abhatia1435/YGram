@@ -46,6 +46,10 @@ Run the [change gates](docs/TESTING.md) yourself. Use the Android Gradle test cl
 
 Keep feature work on a branch. Before public rollout review evidence tied to the exact artifact, disclose open regressions and hold distribution on crashes, privacy or data loss, wrong-account effects or core navigation failures. Publication and schedules need explicit owner approval. Keep test identities, credentials, screenshots, chats and logs out of version control.
 
+## Telegram-initiated batches
+
+For completed batches requested by the owner through Telegram, use the normal branch, regression checks, CI build and PR workflow, then deliver the verified functional build to the configured owner-designated Telegram channel. This is standing authorization for that delivery, subject to the existing privacy, signing, candidate UI/device and release gates. Report blockers explicitly; never send a compilation-only APK as a functional build or treat CI/source checks as a device pass. Keep delivery credentials and destination identifiers outside public history. Merging still requires owner approval.
+
 ## Build and check
 
 The regular app is TMessagesProj_App. TMessagesProj holds shared code, JNI and JVM tests. buildSrc controls variants and generated resources. Use JDK 17 and the wrapper. Run from the repository root in Bash (Windows native commands in BUILD.md).
