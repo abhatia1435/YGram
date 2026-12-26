@@ -8,6 +8,10 @@ Use abhatia1435/YGram as the sole public source and pull request target. Preserv
 
 Use a GitHub no-reply email. Review the whole commit range, filenames, commit metadata, release notes, screenshots, video frames and file metadata before publishing. Keep machine paths, personal email, account and device identifiers, private links, local configuration, signing material, tokens, session files, raw logs and tester data out of public history. Use placeholders and sanitized fixtures. Run the privacy check in the contributing guide before pushing. Stop if there is doubt and inspect locally without printing secrets.
 
+## Generated promotional assets
+
+For owner-requested YGram promotional assets intended for public sharing, publish the final reviewed files to abhatia1435/YGram on a short-lived branch with a PR, then send a commit-pinned GitHub file or download link. Do not rely on temporary downloads as the only delivery method. This standing authorization covers asset delivery, not merging, app releases, private material or automatic publication of intermediate drafts. Apply the public privacy and metadata checks before pushing.
+
 ## Work in small increments
 
 - Start with a short plan. Implement one change at a time. Search targeted classes with rg, excluding generated, binary, native vendor and cache trees. Inspect the first relevant failure in saved logs. Diagnose before retrying.
